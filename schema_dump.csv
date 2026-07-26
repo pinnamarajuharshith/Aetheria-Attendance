@@ -1,0 +1,755 @@
+<USER_REQUEST>
+Schema Location,Table Name,Column Name,Data Type,Allow Nulls
+auth,audit_log_entries,instance_id,uuid,YES
+auth,audit_log_entries,id,uuid,NO
+auth,audit_log_entries,payload,json,YES
+auth,audit_log_entries,created_at,timestamp with time zone,YES
+auth,audit_log_entries,ip_address,character varying,NO
+auth,custom_oauth_providers,id,uuid,NO
+auth,custom_oauth_providers,provider_type,text,NO
+auth,custom_oauth_providers,identifier,text,NO
+auth,custom_oauth_providers,name,text,NO
+auth,custom_oauth_providers,client_id,text,NO
+auth,custom_oauth_providers,client_secret,text,NO
+auth,custom_oauth_providers,acceptable_client_ids,ARRAY,NO
+auth,custom_oauth_providers,scopes,ARRAY,NO
+auth,custom_oauth_providers,pkce_enabled,boolean,NO
+auth,custom_oauth_providers,attribute_mapping,jsonb,NO
+auth,custom_oauth_providers,authorization_params,jsonb,NO
+auth,custom_oauth_providers,enabled,boolean,NO
+auth,custom_oauth_providers,email_optional,boolean,NO
+auth,custom_oauth_providers,issuer,text,YES
+auth,custom_oauth_providers,discovery_url,text,YES
+auth,custom_oauth_providers,skip_nonce_check,boolean,NO
+auth,custom_oauth_providers,cached_discovery,jsonb,YES
+auth,custom_oauth_providers,discovery_cached_at,timestamp with time zone,YES
+auth,custom_oauth_providers,authorization_url,text,YES
+auth,custom_oauth_providers,token_url,text,YES
+auth,custom_oauth_providers,userinfo_url,text,YES
+auth,custom_oauth_providers,jwks_uri,text,YES
+auth,custom_oauth_providers,created_at,timestamp with time zone,NO
+auth,custom_oauth_providers,updated_at,timestamp with time zone,NO
+auth,flow_state,id,uuid,NO
+auth,flow_state,user_id,uuid,YES
+auth,flow_state,auth_code,text,YES
+auth,flow_state,code_challenge_method,USER-DEFINED,YES
+auth,flow_state,code_challenge,text,YES
+auth,flow_state,provider_type,text,NO
+auth,flow_state,provider_access_token,text,YES
+auth,flow_state,provider_refresh_token,text,YES
+auth,flow_state,created_at,timestamp with time zone,YES
+auth,flow_state,updated_at,timestamp with time zone,YES
+auth,flow_state,authentication_method,text,NO
+auth,flow_state,auth_code_issued_at,timestamp with time zone,YES
+auth,flow_state,invite_token,text,YES
+auth,flow_state,referrer,text,YES
+auth,flow_state,oauth_client_state_id,uuid,YES
+auth,flow_state,linking_target_id,uuid,YES
+auth,flow_state,email_optional,boolean,NO
+auth,identities,provider_id,text,NO
+auth,identities,user_id,uuid,NO
+auth,identities,identity_data,jsonb,NO
+auth,identities,provider,text,NO
+auth,identities,last_sign_in_at,timestamp with time zone,YES
+auth,identities,created_at,timestamp with time zone,YES
+auth,identities,updated_at,timestamp with time zone,YES
+auth,identities,email,text,YES
+auth,identities,id,uuid,NO
+auth,instances,id,uuid,NO
+auth,instances,uuid,uuid,YES
+auth,instances,raw_base_config,text,YES
+auth,instances,created_at,timestamp with time zone,YES
+auth,instances,updated_at,timestamp with time zone,YES
+auth,mfa_amr_claims,session_id,uuid,NO
+auth,mfa_amr_claims,created_at,timestamp with time zone,NO
+auth,mfa_amr_claims,updated_at,timestamp with time zone,NO
+auth,mfa_amr_claims,authentication_method,text,NO
+auth,mfa_amr_claims,id,uuid,NO
+auth,mfa_challenges,id,uuid,NO
+auth,mfa_challenges,factor_id,uuid,NO
+auth,mfa_challenges,created_at,timestamp with time zone,NO
+auth,mfa_challenges,verified_at,timestamp with time zone,YES
+auth,mfa_challenges,ip_address,inet,NO
+auth,mfa_challenges,otp_code,text,YES
+auth,mfa_challenges,web_authn_session_data,jsonb,YES
+auth,mfa_factors,id,uuid,NO
+auth,mfa_factors,user_id,uuid,NO
+auth,mfa_factors,friendly_name,text,YES
+auth,mfa_factors,factor_type,USER-DEFINED,NO
+auth,mfa_factors,status,USER-DEFINED,NO
+auth,mfa_factors,created_at,timestamp with time zone,NO
+auth,mfa_factors,updated_at,timestamp with time zone,NO
+auth,mfa_factors,secret,text,YES
+auth,mfa_factors,phone,text,YES
+auth,mfa_factors,last_challenged_at,timestamp with time zone,YES
+auth,mfa_factors,web_authn_credential,jsonb,YES
+auth,mfa_factors,web_authn_aaguid,uuid,YES
+auth,mfa_factors,last_webauthn_challenge_data,jsonb,YES
+auth,oauth_authorizations,id,uuid,NO
+auth,oauth_authorizations,authorization_id,text,NO
+auth,oauth_authorizations,client_id,uuid,NO
+auth,oauth_authorizations,user_id,uuid,YES
+auth,oauth_authorizations,redirect_uri,text,NO
+auth,oauth_authorizations,scope,text,NO
+auth,oauth_authorizations,state,text,YES
+auth,oauth_authorizations,resource,text,YES
+auth,oauth_authorizations,code_challenge,text,YES
+auth,oauth_authorizations,code_challenge_method,USER-DEFINED,YES
+auth,oauth_authorizations,response_type,USER-DEFINED,NO
+auth,oauth_authorizations,status,USER-DEFINED,NO
+auth,oauth_authorizations,authorization_code,text,YES
+auth,oauth_authorizations,created_at,timestamp with time zone,NO
+auth,oauth_authorizations,expires_at,timestamp with time zone,NO
+auth,oauth_authorizations,approved_at,timestamp with time zone,YES
+auth,oauth_authorizations,nonce,text,YES
+auth,oauth_client_states,id,uuid,NO
+auth,oauth_client_states,provider_type,text,NO
+auth,oauth_client_states,code_verifier,text,YES
+auth,oauth_client_states,created_at,timestamp with time zone,NO
+auth,oauth_clients,id,uuid,NO
+auth,oauth_clients,client_secret_hash,text,YES
+auth,oauth_clients,registration_type,USER-DEFINED,NO
+auth,oauth_clients,redirect_uris,text,NO
+auth,oauth_clients,grant_types,text,NO
+auth,oauth_clients,client_name,text,YES
+auth,oauth_clients,client_uri,text,YES
+auth,oauth_clients,logo_uri,text,YES
+auth,oauth_clients,created_at,timestamp with time zone,NO
+auth,oauth_clients,updated_at,timestamp with time zone,NO
+auth,oauth_clients,deleted_at,timestamp with time zone,YES
+auth,oauth_clients,client_type,USER-DEFINED,NO
+auth,oauth_clients,token_endpoint_auth_method,text,NO
+auth,oauth_consents,id,uuid,NO
+auth,oauth_consents,user_id,uuid,NO
+auth,oauth_consents,client_id,uuid,NO
+auth,oauth_consents,scopes,text,NO
+auth,oauth_consents,granted_at,timestamp with time zone,NO
+auth,oauth_consents,revoked_at,timestamp with time zone,YES
+auth,one_time_tokens,id,uuid,NO
+auth,one_time_tokens,user_id,uuid,NO
+auth,one_time_tokens,token_type,USER-DEFINED,NO
+auth,one_time_tokens,token_hash,text,NO
+auth,one_time_tokens,relates_to,text,NO
+auth,one_time_tokens,created_at,timestamp without time zone,NO
+auth,one_time_tokens,updated_at,timestamp without time zone,NO
+auth,refresh_tokens,instance_id,uuid,YES
+auth,refresh_tokens,id,bigint,NO
+auth,refresh_tokens,token,character varying,YES
+auth,refresh_tokens,user_id,character varying,YES
+auth,refresh_tokens,revoked,boolean,YES
+auth,refresh_tokens,created_at,timestamp with time zone,YES
+auth,refresh_tokens,updated_at,timestamp with time zone,YES
+auth,refresh_tokens,parent,character varying,YES
+auth,refresh_tokens,session_id,uuid,YES
+auth,saml_providers,id,uuid,NO
+auth,saml_providers,sso_provider_id,uuid,NO
+auth,saml_providers,entity_id,text,NO
+auth,saml_providers,metadata_xml,text,NO
+auth,saml_providers,metadata_url,text,YES
+auth,saml_providers,attribute_mapping,jsonb,YES
+auth,saml_providers,created_at,timestamp with time zone,YES
+auth,saml_providers,updated_at,timestamp with time zone,YES
+auth,saml_providers,name_id_format,text,YES
+auth,saml_relay_states,id,uuid,NO
+auth,saml_relay_states,sso_provider_id,uuid,NO
+auth,saml_relay_states,request_id,text,NO
+auth,saml_relay_states,for_email,text,YES
+auth,saml_relay_states,redirect_to,text,YES
+auth,saml_relay_states,created_at,timestamp with time zone,YES
+auth,saml_relay_states,updated_at,timestamp with time zone,YES
+auth,saml_relay_states,flow_state_id,uuid,YES
+auth,schema_migrations,version,character varying,NO
+auth,sessions,id,uuid,NO
+auth,sessions,user_id,uuid,NO
+auth,sessions,created_at,timestamp with time zone,YES
+auth,sessions,updated_at,timestamp with time zone,YES
+auth,sessions,factor_id,uuid,YES
+auth,sessions,aal,USER-DEFINED,YES
+auth,sessions,not_after,timestamp with time zone,YES
+auth,sessions,refreshed_at,timestamp without time zone,YES
+auth,sessions,user_agent,text,YES
+auth,sessions,ip,inet,YES
+auth,sessions,tag,text,YES
+auth,sessions,oauth_client_id,uuid,YES
+auth,sessions,refresh_token_hmac_key,text,YES
+auth,sessions,refresh_token_counter,bigint,YES
+auth,sessions,scopes,text,YES
+auth,sso_domains,id,uuid,NO
+auth,sso_domains,sso_provider_id,uuid,NO
+auth,sso_domains,domain,text,NO
+auth,sso_domains,created_at,timestamp with time zone,YES
+auth,sso_domains,updated_at,timestamp with time zone,YES
+auth,sso_providers,id,uuid,NO
+auth,sso_providers,resource_id,text,YES
+auth,sso_providers,created_at,timestamp with time zone,YES
+auth,sso_providers,updated_at,timestamp with time zone,YES
+auth,sso_providers,disabled,boolean,YES
+auth,users,instance_id,uuid,YES
+auth,users,id,uuid,NO
+auth,users,aud,character varying,YES
+auth,users,role,character varying,YES
+auth,users,email,character varying,YES
+auth,users,encrypted_password,character varying,YES
+auth,users,email_confirmed_at,timestamp with time zone,YES
+auth,users,invited_at,timestamp with time zone,YES
+auth,users,confirmation_token,character varying,YES
+auth,users,confirmation_sent_at,timestamp with time zone,YES
+auth,users,recovery_token,character varying,YES
+auth,users,recovery_sent_at,timestamp with time zone,YES
+auth,users,email_change_token_new,character varying,YES
+auth,users,email_change,character varying,YES
+auth,users,email_change_sent_at,timestamp with time zone,YES
+auth,users,last_sign_in_at,timestamp with time zone,YES
+auth,users,raw_app_meta_data,jsonb,YES
+auth,users,raw_user_meta_data,jsonb,YES
+auth,users,is_super_admin,boolean,YES
+auth,users,created_at,timestamp with time zone,YES
+auth,users,updated_at,timestamp with time zone,YES
+auth,users,phone,text,YES
+auth,users,phone_confirmed_at,timestamp with time zone,YES
+auth,users,phone_change,text,YES
+auth,users,phone_change_token,character varying,YES
+auth,users,phone_change_sent_at,timestamp with time zone,YES
+auth,users,confirmed_at,timestamp with time zone,YES
+auth,users,email_change_token_current,character varying,YES
+auth,users,email_change_confirm_status,smallint,YES
+auth,users,banned_until,timestamp with time zone,YES
+auth,users,reauthentication_token,character varying,YES
+auth,users,reauthentication_sent_at,timestamp with time zone,YES
+auth,users,is_sso_user,boolean,NO
+auth,users,deleted_at,timestamp with time zone,YES
+auth,users,is_anonymous,boolean,NO
+auth,webauthn_challenges,id,uuid,NO
+auth,webauthn_challenges,user_id,uuid,YES
+auth,webauthn_challenges,challenge_type,text,NO
+auth,webauthn_challenges,session_data,jsonb,NO
+auth,webauthn_challenges,created_at,timestamp with time zone,NO
+auth,webauthn_challenges,expires_at,timestamp with time zone,NO
+auth,webauthn_credentials,id,uuid,NO
+auth,webauthn_credentials,user_id,uuid,NO
+auth,webauthn_credentials,credential_id,bytea,NO
+auth,webauthn_credentials,public_key,bytea,NO
+auth,webauthn_credentials,attestation_type,text,NO
+auth,webauthn_credentials,aaguid,uuid,YES
+auth,webauthn_credentials,sign_count,bigint,NO
+auth,webauthn_credentials,transports,jsonb,NO
+auth,webauthn_credentials,backup_eligible,boolean,NO
+auth,webauthn_credentials,backed_up,boolean,NO
+auth,webauthn_credentials,friendly_name,text,NO
+auth,webauthn_credentials,created_at,timestamp with time zone,NO
+auth,webauthn_credentials,updated_at,timestamp with time zone,NO
+auth,webauthn_credentials,last_used_at,timestamp with time zone,YES
+public,announcements,id,uuid,NO
+public,announcements,title,text,NO
+public,announcements,content,text,YES
+public,announcements,message,text,YES
+public,announcements,priority,text,YES
+public,announcements,date,date,YES
+public,announcements,author_id,uuid,YES
+public,announcements,is_active,boolean,YES
+public,announcements,created_at,timestamp with time zone,YES
+public,announcements,scheduled_for,timestamp with time zone,YES
+public,applicants,id,uuid,NO
+public,applicants,job_id,uuid,YES
+public,applicants,name,text,YES
+public,applicants,email,text,YES
+public,applicants,phone,text,YES
+public,applicants,resume_url,text,YES
+public,applicants,status,text,YES
+public,applicants,applied_date,timestamp with time zone,YES
+public,assets,id,uuid,NO
+public,assets,name,text,NO
+public,assets,type,text,NO
+public,assets,serial_number,text,YES
+public,assets,assigned_to,text,YES
+public,assets,status,text,YES
+public,assets,purchase_date,date,YES
+public,attendance_corrections,id,uuid,NO
+public,attendance_corrections,user_id,text,YES
+public,attendance_corrections,date,date,YES
+public,attendance_corrections,reason,text,YES
+public,attendance_corrections,status,text,YES
+public,attendance_corrections,created_at,timestamp with time zone,YES
+public,attendance_corrections,requested_check_in,text,YES
+public,attendance_corrections,requested_check_out,text,YES
+public,attendance_corrections,admin_remarks,text,YES
+public,attendance_sessions,id,uuid,NO
+public,attendance_sessions,user_id,text,NO
+public,attendance_sessions,date,date,NO
+public,attendance_sessions,check_in_time,text,YES
+public,attendance_sessions,check_out_time,text,YES
+public,attendance_sessions,check_in_location,jsonb,YES
+public,attendance_sessions,status,text,YES
+public,attendance_sessions,mood_rating,integer,YES
+public,attendance_sessions,created_at,timestamp with time zone,YES
+public,attendance_sessions,check_out_location,jsonb,YES
+public,attendance_sessions,total_hours,numeric,YES
+public,audit_logs,id,uuid,NO
+public,audit_logs,user_id,text,YES
+public,audit_logs,action,text,YES
+public,audit_logs,details,jsonb,YES
+public,audit_logs,timestamp,timestamp with time zone,YES
+public,audit_logs,created_at,timestamp with time zone,YES
+public,avatars,id,uuid,NO
+public,avatars,url,text,YES
+public,avatars,user_id,text,YES
+public,calendar_events,id,uuid,NO
+public,calendar_events,title,text,NO
+public,calendar_events,description,text,YES
+public,calendar_events,start_time,timestamp with time zone,YES
+public,calendar_events,end_time,timestamp with time zone,YES
+public,calendar_events,date,date,YES
+public,calendar_events,type,text,YES
+public,calendar_events,user_id,uuid,YES
+public,claims,id,uuid,NO
+public,claims,employee_name,text,YES
+public,claims,purpose,text,YES
+public,claims,status,text,YES
+public,claims,created_at,timestamp with time zone,YES
+public,claims,user_id,text,YES
+public,claims,date,date,YES
+public,claims,description,text,YES
+public,claims,approved_amount,numeric,YES
+public,claims,is_cleared,boolean,YES
+public,claims,admin_remarks,text,YES
+public,claims,amount,numeric,YES
+public,courses,id,uuid,NO
+public,courses,title,text,NO
+public,courses,description,text,YES
+public,courses,url,text,YES
+public,courses,video_url,text,YES
+public,courses,created_at,timestamp with time zone,YES
+public,daily_moods,id,uuid,NO
+public,daily_moods,user_id,text,YES
+public,daily_moods,mood,text,YES
+public,daily_moods,rating,integer,YES
+public,daily_moods,note,text,YES
+public,daily_moods,date,date,YES
+public,daily_moods,created_at,timestamp with time zone,YES
+public,designations,id,uuid,NO
+public,designations,name,text,NO
+public,designations,created_at,timestamp with time zone,YES
+public,documents,id,uuid,NO
+public,documents,title,text,NO
+public,documents,name,text,YES
+public,documents,url,text,NO
+public,documents,type,text,YES
+public,documents,size,text,YES
+public,documents,user_id,uuid,YES
+public,documents,uploaded_by,text,YES
+public,documents,created_at,timestamp with time zone,YES
+public,holidays,id,uuid,NO
+public,holidays,name,text,YES
+public,holidays,date,date,YES
+public,holidays,type,text,YES
+public,holidays,created_at,timestamp with time zone,YES
+public,integrations,id,uuid,NO
+public,integrations,name,text,NO
+public,integrations,status,text,YES
+public,integrations,last_sync,text,YES
+public,job_postings,id,uuid,NO
+public,job_postings,title,text,YES
+public,job_postings,department,text,YES
+public,job_postings,location,text,YES
+public,job_postings,type,text,YES
+public,job_postings,description,text,YES
+public,job_postings,requirements,text,YES
+public,job_postings,status,text,YES
+public,job_postings,posted_date,timestamp with time zone,YES
+public,leave_balances,user_id,uuid,NO
+public,leave_balances,sick_leave,integer,YES
+public,leave_balances,casual_leave,integer,YES
+public,leave_balances,earned_leave,integer,YES
+public,leave_balances,updated_at,timestamp with time zone,YES
+public,leave_requests,id,uuid,NO
+public,leave_requests,user_id,text,NO
+public,leave_requests,type,text,NO
+public,leave_requests,start_date,date,NO
+public,leave_requests,end_date,date,NO
+public,leave_requests,reason,text,YES
+public,leave_requests,status,text,YES
+public,leave_requests,created_at,timestamp with time zone,YES
+public,leaves,id,uuid,NO
+public,leaves,employee_name,text,YES
+public,leaves,type,text,YES
+public,leaves,start_date,date,YES
+public,leaves,end_date,date,YES
+public,leaves,status,text,YES
+public,leaves,created_at,timestamp with time zone,YES
+public,messages,id,uuid,NO
+public,messages,sender_id,text,YES
+public,messages,receiver_id,text,YES
+public,messages,content,text,YES
+public,messages,is_read,boolean,YES
+public,messages,created_at,timestamp with time zone,YES
+public,messages,file_url,text,YES
+public,messages,file_type,text,YES
+public,notifications,id,uuid,NO
+public,notifications,user_id,text,YES
+public,notifications,message,text,YES
+public,notifications,type,text,YES
+public,notifications,is_read,boolean,YES
+public,notifications,created_at,timestamp with time zone,YES
+public,onboarding_tasks,id,uuid,NO
+public,onboarding_tasks,title,text,YES
+public,onboarding_tasks,description,text,YES
+public,onboarding_tasks,assigned_role,text,YES
+public,onboarding_tasks,due_date,date,YES
+public,onboarding_tasks,is_required,boolean,YES
+public,onboarding_tasks,created_at,timestamp with time zone,YES
+public,onboarding_tasks,employee_id,text,YES
+public,onboarding_tasks,status,text,YES
+public,payroll_adjustments,id,uuid,NO
+public,payroll_adjustments,user_id,text,NO
+public,payroll_adjustments,month,text,NO
+public,payroll_adjustments,bonus,numeric,YES
+public,payroll_adjustments,deduction,numeric,YES
+public,payroll_adjustments,created_at,timestamp with time zone,YES
+public,payslips,id,uuid,NO
+public,payslips,user_id,text,YES
+public,payslips,month,text,YES
+public,payslips,year,text,YES
+public,payslips,basic_salary,numeric,YES
+public,payslips,deductions,numeric,YES
+public,payslips,net_salary,numeric,YES
+public,payslips,status,text,YES
+public,payslips,created_at,timestamp with time zone,YES
+public,performance_reviews,id,uuid,NO
+public,performance_reviews,employee_id,text,YES
+public,performance_reviews,reviewer_id,text,YES
+public,performance_reviews,rating,integer,YES
+public,performance_reviews,review_date,date,YES
+public,performance_reviews,comments,text,YES
+public,performance_reviews,goals,text,YES
+public,performance_reviews,created_at,timestamp with time zone,YES
+public,poll_votes,id,uuid,NO
+public,poll_votes,poll_id,uuid,YES
+public,poll_votes,user_id,text,YES
+public,poll_votes,option_index,integer,YES
+public,poll_votes,created_at,timestamp with time zone,YES
+public,polls,id,uuid,NO
+public,polls,question,text,YES
+public,polls,options,jsonb,YES
+public,polls,is_active,boolean,YES
+public,polls,created_at,timestamp with time zone,YES
+public,profiles,id,uuid,NO
+public,profiles,email,text,NO
+public,profiles,name,text,NO
+public,profiles,role,text,YES
+public,profiles,company,text,YES
+public,profiles,avatar,text,YES
+public,profiles,approval_status,text,YES
+public,profiles,phone,text,YES
+public,profiles,salary,numeric,YES
+public,profiles,team,text,YES
+public,profiles,emergency_access_expires_at,timestamp with time zone,YES
+public,profiles,is_2fa_verified,boolean,YES
+public,profiles,face_descriptor,jsonb,YES
+public,profiles,office,text,YES
+public,profiles,shift_id,uuid,YES
+public,profiles,created_at,timestamp with time zone,YES
+public,profiles,office_location,text,YES
+public,profiles,first_name,text,YES
+public,profiles,last_name,text,YES
+public,profiles,department,text,YES
+public,profiles,phone_number,text,YES
+public,profiles,avatar_url,text,YES
+public,profiles,manager,text,YES
+public,profiles,designation,text,YES
+public,profiles,employee_id_no,text,YES
+public,profiles,branch,text,YES
+public,profiles,gender,text,YES
+public,profiles,dob,date,YES
+public,profiles,blood_group,text,YES
+public,profiles,religion,text,YES
+public,profiles,father_name,text,YES
+public,profiles,mother_name,text,YES
+public,profiles,guardian_name,text,YES
+public,profiles,spouse_name,text,YES
+public,profiles,nominee_name,text,YES
+public,profiles,permanent_address,text,YES
+public,profiles,aadhaar_no,text,YES
+public,profiles,salary_held,boolean,YES
+public,profiles,salary_held_reason,text,YES
+public,profiles,bank_account_no,text,YES
+public,profiles,ifsc_code,text,YES
+public,profiles,pan_card_no,text,YES
+public,profiles,education_qualification,text,YES
+public,profiles,driving_license,text,YES
+public,profiles,hire_type,text,YES
+public,profiles,work_experience,text,YES
+public,profiles,joining_date,text,YES
+public,profiles,contact_address,text,YES
+public,roles,id,uuid,NO
+public,roles,name,text,NO
+public,shifts,id,uuid,NO
+public,shifts,name,text,NO
+public,shifts,start_time,time without time zone,NO
+public,shifts,end_time,time without time zone,NO
+public,shifts,created_at,timestamp with time zone,YES
+public,system_settings,key,text,NO
+public,system_settings,value,jsonb,NO
+public,system_settings,updated_at,timestamp with time zone,YES
+public,system_settings,updated_by,text,YES
+public,tasks,id,uuid,NO
+public,tasks,title,text,NO
+public,tasks,description,text,YES
+public,tasks,assigned_to,text,YES
+public,tasks,priority,text,YES
+public,tasks,status,text,YES
+public,tasks,due_date,date,YES
+public,tasks,created_at,timestamp with time zone,YES
+public,teams,id,uuid,NO
+public,teams,name,text,NO
+public,tickets,id,uuid,NO
+public,tickets,employee_id,text,NO
+public,tickets,subject,text,NO
+public,tickets,description,text,YES
+public,tickets,category,text,YES
+public,tickets,status,text,YES
+public,tickets,priority,text,YES
+public,tickets,assigned_to,text,YES
+public,tickets,created_at,timestamp with time zone,YES
+public,timesheets,id,uuid,NO
+public,timesheets,user_id,text,YES
+public,timesheets,date,date,NO
+public,timesheets,project_name,text,NO
+public,timesheets,hours,numeric,NO
+public,timesheets,description,text,YES
+public,timesheets,created_at,timestamp with time zone,YES
+public,tokens,id,bigint,NO
+public,tokens,name,text,NO
+public,tokens,created_at,timestamp with time zone,NO
+public,tracker_alerts,id,uuid,NO
+public,tracker_alerts,session_id,uuid,YES
+public,tracker_alerts,user_id,uuid,YES
+public,tracker_alerts,description,text,NO
+public,tracker_alerts,created_at,timestamp with time zone,YES
+public,tracker_alerts,resolved,boolean,YES
+public,tracker_location_logs,id,uuid,NO
+public,tracker_location_logs,session_id,uuid,YES
+public,tracker_location_logs,latitude,double precision,NO
+public,tracker_location_logs,longitude,double precision,NO
+public,tracker_location_logs,accuracy,double precision,YES
+public,tracker_location_logs,timestamp,timestamp with time zone,NO
+public,tracker_location_logs,created_at,timestamp with time zone,YES
+public,tracker_sessions,id,uuid,NO
+public,tracker_sessions,user_id,uuid,YES
+public,tracker_sessions,start_time,timestamp with time zone,YES
+public,tracker_sessions,end_time,timestamp with time zone,YES
+public,tracker_sessions,status,text,YES
+public,tracker_sessions,created_at,timestamp with time zone,YES
+public,travel_claims,id,uuid,NO
+public,travel_claims,employee_name,text,YES
+public,travel_claims,amount,text,YES
+public,travel_claims,purpose,text,YES
+public,travel_claims,status,text,YES
+public,user_courses,id,uuid,NO
+public,user_courses,user_id,text,YES
+public,user_courses,course_id,text,YES
+public,user_courses,status,text,YES
+public,user_courses,progress,integer,YES
+public,user_courses,enrolled_at,timestamp with time zone,YES
+public,user_courses,completed_at,timestamp with time zone,YES
+public,user_courses,updated_at,timestamp with time zone,YES
+public,visitors,id,uuid,NO
+public,visitors,name,text,YES
+public,visitors,photo_url,text,YES
+public,visitors,purpose,text,YES
+public,visitors,host_id,text,YES
+public,visitors,check_in,timestamp with time zone,YES
+public,visitors,check_out,timestamp with time zone,YES
+public,work_locations,id,uuid,NO
+public,work_locations,name,text,NO
+public,work_locations,lat,numeric,YES
+public,work_locations,lng,numeric,YES
+public,work_locations,geofence_radius,numeric,YES
+public,workflow_steps,id,uuid,NO
+public,workflow_steps,workflow_id,uuid,YES
+public,workflow_steps,step_name,text,YES
+public,workflow_steps,order_index,integer,YES
+public,workflow_steps,action_type,text,YES
+public,workflow_steps,created_at,timestamp with time zone,YES
+public,workflow_steps,title,text,YES
+public,workflow_steps,description,text,YES
+public,workflow_steps,assigned_role,text,YES
+public,workflow_steps,step_order,integer,YES
+public,workflows,id,uuid,NO
+public,workflows,title,text,NO
+public,workflows,name,text,YES
+public,workflows,description,text,YES
+public,workflows,trigger_type,text,YES
+public,workflows,steps,jsonb,YES
+public,workflows,is_active,boolean,YES
+public,workflows,created_at,timestamp with time zone,YES
+realtime,messages,topic,text,NO
+realtime,messages,extension,text,NO
+realtime,messages,payload,jsonb,YES
+realtime,messages,event,text,YES
+realtime,messages,private,boolean,YES
+realtime,messages,updated_at,timestamp without time zone,NO
+realtime,messages,inserted_at,timestamp without time zone,NO
+realtime,messages,id,uuid,NO
+realtime,messages,binary_payload,bytea,YES
+realtime,messages_2026_05_18,topic,text,NO
+realtime,messages_2026_05_18,extension,text,NO
+realtime,messages_2026_05_18,payload,jsonb,YES
+realtime,messages_2026_05_18,event,text,YES
+realtime,messages_2026_05_18,private,boolean,YES
+realtime,messages_2026_05_18,updated_at,timestamp without time zone,NO
+realtime,messages_2026_05_18,inserted_at,timestamp without time zone,NO
+realtime,messages_2026_05_18,id,uuid,NO
+realtime,messages_2026_05_18,binary_payload,bytea,YES
+realtime,messages_2026_05_19,topic,text,NO
+realtime,messages_2026_05_19,extension,text,NO
+realtime,messages_2026_05_19,payload,jsonb,YES
+realtime,messages_2026_05_19,event,text,YES
+realtime,messages_2026_05_19,private,boolean,YES
+realtime,messages_2026_05_19,updated_at,timestamp without time zone,NO
+realtime,messages_2026_05_19,inserted_at,timestamp without time zone,NO
+realtime,messages_2026_05_19,id,uuid,NO
+realtime,messages_2026_05_19,binary_payload,bytea,YES
+realtime,messages_2026_05_20,topic,text,NO
+realtime,messages_2026_05_20,extension,text,NO
+realtime,messages_2026_05_20,payload,jsonb,YES
+realtime,messages_2026_05_20,event,text,YES
+realtime,messages_2026_05_20,private,boolean,YES
+realtime,messages_2026_05_20,updated_at,timestamp without time zone,NO
+realtime,messages_2026_05_20,inserted_at,timestamp without time zone,NO
+realtime,messages_2026_05_20,id,uuid,NO
+realtime,messages_2026_05_20,binary_payload,bytea,YES
+realtime,messages_2026_05_21,topic,text,NO
+realtime,messages_2026_05_21,extension,text,NO
+realtime,messages_2026_05_21,payload,jsonb,YES
+realtime,messages_2026_05_21,event,text,YES
+realtime,messages_2026_05_21,private,boolean,YES
+realtime,messages_2026_05_21,updated_at,timestamp without time zone,NO
+realtime,messages_2026_05_21,inserted_at,timestamp without time zone,NO
+realtime,messages_2026_05_21,id,uuid,NO
+realtime,messages_2026_05_21,binary_payload,bytea,YES
+realtime,messages_2026_05_22,topic,text,NO
+realtime,messages_2026_05_22,extension,text,NO
+realtime,messages_2026_05_22,payload,jsonb,YES
+realtime,messages_2026_05_22,event,text,YES
+realtime,messages_2026_05_22,private,boolean,YES
+realtime,messages_2026_05_22,updated_at,timestamp without time zone,NO
+realtime,messages_2026_05_22,inserted_at,timestamp without time zone,NO
+realtime,messages_2026_05_22,id,uuid,NO
+realtime,messages_2026_05_22,binary_payload,bytea,YES
+realtime,messages_2026_05_23,topic,text,NO
+realtime,messages_2026_05_23,extension,text,NO
+realtime,messages_2026_05_23,payload,jsonb,YES
+realtime,messages_2026_05_23,event,text,YES
+realtime,messages_2026_05_23,private,boolean,YES
+realtime,messages_2026_05_23,updated_at,timestamp without time zone,NO
+realtime,messages_2026_05_23,inserted_at,timestamp without time zone,NO
+realtime,messages_2026_05_23,id,uuid,NO
+realtime,messages_2026_05_23,binary_payload,bytea,YES
+realtime,messages_2026_05_24,topic,text,NO
+realtime,messages_2026_05_24,extension,text,NO
+realtime,messages_2026_05_24,payload,jsonb,YES
+realtime,messages_2026_05_24,event,text,YES
+realtime,messages_2026_05_24,private,boolean,YES
+realtime,messages_2026_05_24,updated_at,timestamp without time zone,NO
+realtime,messages_2026_05_24,inserted_at,timestamp without time zone,NO
+realtime,messages_2026_05_24,id,uuid,NO
+realtime,messages_2026_05_24,binary_payload,bytea,YES
+realtime,schema_migrations,version,bigint,NO
+realtime,schema_migrations,inserted_at,timestamp without time zone,YES
+realtime,subscription,id,bigint,NO
+realtime,subscription,subscription_id,uuid,NO
+realtime,subscription,entity,regclass,NO
+realtime,subscription,filters,ARRAY,NO
+realtime,subscription,claims,jsonb,NO
+realtime,subscription,claims_role,regrole,NO
+realtime,subscription,created_at,timestamp without time zone,NO
+realtime,subscription,action_filter,text,YES
+realtime,subscription,selected_columns,ARRAY,YES
+storage,buckets,id,text,NO
+storage,buckets,name,text,NO
+storage,buckets,owner,uuid,YES
+storage,buckets,created_at,timestamp with time zone,YES
+storage,buckets,updated_at,timestamp with time zone,YES
+storage,buckets,public,boolean,YES
+storage,buckets,avif_autodetection,boolean,YES
+storage,buckets,file_size_limit,bigint,YES
+storage,buckets,allowed_mime_types,ARRAY,YES
+storage,buckets,owner_id,text,YES
+storage,buckets,type,USER-DEFINED,NO
+storage,buckets_analytics,name,text,NO
+storage,buckets_analytics,type,USER-DEFINED,NO
+storage,buckets_analytics,format,text,NO
+storage,buckets_analytics,created_at,timestamp with time zone,NO
+storage,buckets_analytics,updated_at,timestamp with time zone,NO
+storage,buckets_analytics,id,uuid,NO
+storage,buckets_analytics,deleted_at,timestamp with time zone,YES
+storage,buckets_vectors,id,text,NO
+storage,buckets_vectors,type,USER-DEFINED,NO
+storage,buckets_vectors,created_at,timestamp with time zone,NO
+storage,buckets_vectors,updated_at,timestamp with time zone,NO
+storage,migrations,id,integer,NO
+storage,migrations,name,character varying,NO
+storage,migrations,hash,character varying,NO
+storage,migrations,executed_at,timestamp without time zone,YES
+storage,objects,id,uuid,NO
+storage,objects,bucket_id,text,YES
+storage,objects,name,text,YES
+storage,objects,owner,uuid,YES
+storage,objects,created_at,timestamp with time zone,YES
+storage,objects,updated_at,timestamp with time zone,YES
+storage,objects,last_accessed_at,timestamp with time zone,YES
+storage,objects,metadata,jsonb,YES
+storage,objects,path_tokens,ARRAY,YES
+storage,objects,version,text,YES
+storage,objects,owner_id,text,YES
+storage,objects,user_metadata,jsonb,YES
+storage,s3_multipart_uploads,id,text,NO
+storage,s3_multipart_uploads,in_progress_size,bigint,NO
+storage,s3_multipart_uploads,upload_signature,text,NO
+storage,s3_multipart_uploads,bucket_id,text,NO
+storage,s3_multipart_uploads,key,text,NO
+storage,s3_multipart_uploads,version,text,NO
+storage,s3_multipart_uploads,owner_id,text,YES
+storage,s3_multipart_uploads,created_at,timestamp with time zone,NO
+storage,s3_multipart_uploads,user_metadata,jsonb,YES
+storage,s3_multipart_uploads,metadata,jsonb,YES
+storage,s3_multipart_uploads_parts,id,uuid,NO
+storage,s3_multipart_uploads_parts,upload_id,text,NO
+storage,s3_multipart_uploads_parts,size,bigint,NO
+storage,s3_multipart_uploads_parts,part_number,integer,NO
+storage,s3_multipart_uploads_parts,bucket_id,text,NO
+storage,s3_multipart_uploads_parts,key,text,NO
+storage,s3_multipart_uploads_parts,etag,text,NO
+storage,s3_multipart_uploads_parts,owner_id,text,YES
+storage,s3_multipart_uploads_parts,version,text,NO
+storage,s3_multipart_uploads_parts,created_at,timestamp with time zone,NO
+storage,vector_indexes,id,text,NO
+storage,vector_indexes,name,text,NO
+storage,vector_indexes,bucket_id,text,NO
+storage,vector_indexes,data_type,text,NO
+storage,vector_indexes,dimension,integer,NO
+storage,vector_indexes,distance_metric,text,NO
+storage,vector_indexes,metadata_configuration,jsonb,YES
+storage,vector_indexes,created_at,timestamp with time zone,NO
+storage,vector_indexes,updated_at,timestamp with time zone,NO
+vault,decrypted_secrets,id,uuid,YES
+vault,decrypted_secrets,name,text,YES
+vault,decrypted_secrets,description,text,YES
+vault,decrypted_secrets,secret,text,YES
+vault,decrypted_secrets,decrypted_secret,text,YES
+vault,decrypted_secrets,key_id,uuid,YES
+vault,decrypted_secrets,nonce,bytea,YES
+vault,decrypted_secrets,created_at,timestamp with time zone,YES
+vault,decrypted_secrets,updated_at,timestamp with time zone,YES
+vault,secrets,id,uuid,NO
+vault,secrets,name,text,YES
+vault,secrets,description,text,NO
+vault,secrets,secret,text,NO
+vault,secrets,key_id,uuid,YES
+vault,secrets,nonce,bytea,YES
+vault,secrets,created_at,timestamp with time zone,NO
+vault,secrets,updated_at,timestamp with time zone,NO   hey check this
+</USER_REQUEST>
+<ADDITIONAL_METADATA>
+The current local time is: 2026-06-27T20:39:11+05:30.
+</ADDITIONAL_METADATA>

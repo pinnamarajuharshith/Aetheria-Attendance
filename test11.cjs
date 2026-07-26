@@ -1,0 +1,1 @@
+const { Client } = require('pg'); const c = new Client({connectionString: 'postgresql://postgres:harshith@localhost:5432/postgres'}); c.connect().then(()=>c.query('UPDATE work_locations SET geofence_radius = 1000;').then(r => {console.log('done'); c.end()}))

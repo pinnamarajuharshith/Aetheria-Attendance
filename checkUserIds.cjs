@@ -1,0 +1,1 @@
+const { Client } = require('pg'); const c = new Client({connectionString: 'postgresql://postgres:harshith@localhost:5432/postgres'}); c.connect().then(()=>c.query('SELECT user_id FROM leaves LIMIT 1').then(r => {console.log('leaves:', r.rows); return c.query('SELECT user_id FROM claims LIMIT 1')}).then(r => {console.log('claims:', r.rows); c.end()}));

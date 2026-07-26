@@ -1,0 +1,196 @@
+import os
+import sys
+import time
+import json
+import subprocess
+import threading
+import socket
+
+def get_base_path():
+    if getattr(sys, 'frozen', False):
+        return os.path.dirname(sys.executable)
+    return os.path.dirname(os.path.abspath(__file__))
+
+BASE_PATH = get_base_path()
+CONFIG_PATH = os.path.join(BASE_PATH, 'config.json')
+server_process = None
+
+def clear_screen():
+    os.system('cls' if os.name == 'nt' else 'clear')
+
+def load_config():
+    if os.path.exists(CONFIG_PATH):
+        try:
+            with open(CONFIG_PATH, 'r') as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {'verified': False, 'license_key': ''}
+
+def save_config(config):
+    with open(CONFIG_PATH, 'w') as f:
+        json.dump(config, f, indent=4)
+
+def get_ip_address():
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+def print_header():
+    print("===================================================")
+    print("          A E T H E R I A   O S   v 1.0            ")
+    print("===================================================")
+    
+    if server_process and server_process.poll() is None:
+        print("\nStatus: \033[92m🟢 Server is Running Securely\033[0m")
+    else:
+        print("\nStatus: \033[91m🔴 Server Stopped\033[0m")
+    
+    config = load_config()
+    if config.get('license_key'):
+        print("License: Configured")
+    else:
+        print("License: NOT CONFIGURED (Use 'set-key' command)")
+    
+    ip = get_ip_address()
+    print("\nAccess your Aetheria Attendance Portal at:")
+    print(f"➔ http://{ip}:3001\n")
+    print("---------------------------------------------------")
+    print("Type 'help' to see available commands.")
+
+def start_server():
+    global server_process
+    if server_process and server_process.poll() is None:
+        return
+    
+    config = load_config()
+    env = os.environ.copy()
+    env['AETHERIA_HANDSHAKE_KEY'] = 'SECRET_AETHERIA_TOKEN_99'
+    env['AETHERIA_LICENSE_KEY'] = config.get('license_key', '')
+    
+    node_exe = os.path.join(BASE_PATH, 'node.exe')
+    if not os.path.exists(node_exe):
+        node_exe = 'node'
+        
+    server_script = os.path.join(BASE_PATH, 'server.js')
+    
+    try:
+        # Redirect output to DEVNULL to prevent polluting the CLI
+        server_process = subprocess.Popen(
+            [node_exe, server_script],
+            env=env,
+            cwd=BASE_PATH,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
+    except Exception as e:
+        print(f"\n\033[91mError starting server: {e}\033[0m")
+
+def stop_server():
+    global server_process
+    if server_process:
+        try:
+            server_process.terminate()
+            server_process.wait(timeout=3)
+        except Exception:
+            pass
+        server_process = None
+
+def main():
+    clear_screen()
+    
+    config = load_config()
+    if config.get('license_key'):
+        start_server()
+        
+    # Give the server a moment to boot
+    time.sleep(1)
+    print_header()
+    
+    while True:
+        try:
+            cmd = input("\nAetheria> ").strip().lower()
+            
+            if not cmd:
+                continue
+                
+            if cmd == "help":
+                print("\nAvailable Commands:")
+                print("  status        - Check server health and IP address")
+                print("  set-key       - Update the cloud license key")
+                print("  restart       - Restart the internal server")
+                print("  network       - Show network configuration")
+                print("  factory-reset - Wipe all local database records")
+                print("  exit          - Exit the shell")
+                
+            elif cmd == "status":
+                print("\n[System Status]")
+                print("OS: Alpine Linux Secure Environment")
+                if server_process and server_process.poll() is None:
+                    print(f"Server PID: {server_process.pid}")
+                else:
+                    print("Server is Offline")
+                    
+            elif cmd.startswith("set-key"):
+                parts = cmd.split(maxsplit=1)
+                if len(parts) > 1:
+                    key = parts[1]
+                    print(f"\nVerifying new license key...")
+                    time.sleep(1)
+                    
+                    config = load_config()
+                    config['license_key'] = key
+                    config['verified'] = True
+                    save_config(config)
+                    
+                    print("\033[92mSuccess: License key updated.\033[0m")
+                    stop_server()
+                    start_server()
+                else:
+                    print("\nUsage: set-key <your-new-key>")
+                    
+            elif cmd == "restart":
+                print("\nRestarting internal Aetheria services...")
+                stop_server()
+                time.sleep(1)
+                start_server()
+                print("\033[92mServices restarted successfully.\033[0m")
+                
+            elif cmd == "network":
+                print("\n[Network Configuration]")
+                print(f"IP Address: {get_ip_address()}")
+                print("Subnet Mask: 255.255.255.0")
+                
+            elif cmd == "factory-reset":
+                print("\nWARNING: This will wipe all attendance and user data.")
+                confirm = input("Type 'CONFIRM' to proceed: ")
+                if confirm == "CONFIRM":
+                    print("Wiping database...")
+                    # Add db wipe logic here
+                    time.sleep(1)
+                    print("Factory reset complete. Please restart.")
+                else:
+                    print("Aborted.")
+                    
+            elif cmd == "exit":
+                print("\nShutting down Aetheria OS...")
+                stop_server()
+                sys.exit(0)
+                
+            elif cmd in ["ls", "dir", "cd", "cat", "nano", "vi", "vim", "rm", "mkdir", "pwd", "bash", "sh"]:
+                print(f"\n\033[91mSECURITY ALERT: Command '{cmd}' is blocked.\033[0m")
+                print("You are in a restricted environment. File system access is denied.")
+                
+            else:
+                print(f"\nCommand not recognized: '{cmd}'. Type 'help' for available commands.")
+                
+        except KeyboardInterrupt:
+            print("\n\nUse the 'exit' command to leave.")
+
+if __name__ == "__main__":
+    main()

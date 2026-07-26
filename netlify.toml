@@ -1,0 +1,19 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[[redirects]]
+  from = "/api/*"
+  to = "https://special-impala-grossly.ngrok-free.app/api/:splat"
+  status = 200
+  force = true
+  headers = {ngrok-skip-browser-warning = "true"}
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[context.production.environment]
+  VITE_SUPABASE_URL = "https://jdvyrvflwtjqqwmyqjfk.supabase.co"
+  VITE_SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImpkdnlydmZsd3RqcXF3bXlxamZrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjM5MTEyNDYsImV4cCI6MjA3OTQ4NzI0Nn0.A8IhbtrGvPn3_v1c6blEJHNnprvUrGB4INbIKImEUDw"

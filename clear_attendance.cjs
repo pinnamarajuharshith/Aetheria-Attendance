@@ -1,0 +1,1 @@
+const sqlite3 = require('sqlite3').verbose(); const db = new sqlite3.Database(process.env.APPDATA + '/Aetheria/aetheria.db'); db.run('DELETE FROM attendance_sessions', function(err) { console.log(err || 'Deleted ' + this.changes + ' sessions today.'); });

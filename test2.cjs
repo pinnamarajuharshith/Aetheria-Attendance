@@ -1,0 +1,1 @@
+const { Client } = require('pg'); const c = new Client({connectionString: 'postgresql://postgres:harshith@localhost:5432/postgres'}); c.connect().then(()=>c.query('SELECT name, email, office, office_location FROM profiles').then(r => {console.log(r.rows); c.end()}))

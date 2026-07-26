@@ -1,0 +1,47 @@
+    // Generate Payslip
+    const generatePayslip = (details: any) => {
+        const doc = new jsPDF();
+        
+        // Header
+        doc.setFillColor(0, 88, 172); // Jio Blue
+        doc.rect(0, 0, 210, 40, 'F');
+        doc.setTextColor(255, 255, 255);
+        doc.setFontSize(22);
+        doc.text('SAGGITAL INFRA', 105, 15, { align: 'center' });
+        doc.setFontSize(14);
+        doc.text('Payslip for ' + selectedMonth, 105, 25, { align: 'center' });
+        
+        doc.setTextColor(0, 0, 0);
+        
+        // Employee Details
+        doc.setFontSize(12);
+        doc.text(`Name: ${details.user.name}`, 14, 50);
+        doc.text(`Role: ${details.user.role}`, 14, 58);
+        doc.text(`Email: ${details.user.email}`, 14, 66);
+        
+        doc.text(`Present Days: ${details.presentDays}`, 140, 50);
+        doc.text(`Half Days: ${details.halfDays}`, 140, 58);
+        
+        // Financials table
+        const tableData = [
+            ['Base Salary', `Rs. ${details.basePay.toFixed(2)}`],
+            ['Bonus / Incentive', `Rs. ${details.bonus}`],
+            ['Travel Claims', `Rs. ${details.claims}`],
+            ['Gross Salary', `Rs. ${details.grossPay.toFixed(2)}`], 
+            ['Deductions', `Rs. ${details.deduction}`],
+            ['Tax', `Rs. ${details.taxAmount.toFixed(2)}`], 
+            ['NET PAY', `Rs. ${details.netPay.toFixed(2)}`]    
+        ];
+        
+        autoTable(doc, {
+            startY: 80,
+            head: [['Description', 'Amount']],
+            body: tableData,
+            theme: 'striped',
+            headStyles: { fillColor: [0, 88, 172] },
+            foot: [['NET PAYABLE', `Rs. ${details.netPay.toFixed(2)}`]],
+            footStyles: { fillColor: [0, 150, 0] }
+        });
+        
+        doc.save(`Payslip_${details.user.name}_${selectedMonth}.pdf`);
+    };

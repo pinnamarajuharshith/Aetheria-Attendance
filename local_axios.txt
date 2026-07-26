@@ -1,0 +1,4 @@
+﻿jio-attendance-clone@1.0.0 C:\Users\DELL\Downloads\6943f058f9aa2f00d9c95c96-1b08157d747a2498
+ΓööΓöÇΓö¼ vite-plugin-mkcert@1.17.9
+  ΓööΓöÇΓöÇ axios@1.13.2
+

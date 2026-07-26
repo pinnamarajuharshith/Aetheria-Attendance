@@ -1,0 +1,1 @@
+const sqlite3 = require('sqlite3').verbose(); const db = new sqlite3.Database(process.env.APPDATA + '/Aetheria/aetheria.db'); db.get('SELECT * FROM profiles WHERE email = ''alice@aetheriatechnologies.com''', (err, row) => { console.log(row); });

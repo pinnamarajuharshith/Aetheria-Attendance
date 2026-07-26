@@ -1,0 +1,5 @@
+{
+  "name": "Aetheria Presence",
+  "description": "A fully functional, responsive attendance dashboard for Aetheria Presence. Built with React and TypeScript for type safety and scalability. Features interactive filtering, map visualization, and Gemini AI-powered attendance insights.",
+  "requestFramePermissions": []
+}

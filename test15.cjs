@@ -1,0 +1,1 @@
+const { Client } = require('pg'); const c = new Client({connectionString: 'postgresql://postgres:harshith@localhost:5432/postgres'}); c.connect().then(()=>c.query('SELECT * FROM calendar_events').then(r => {console.log(r.rows); c.end()}))

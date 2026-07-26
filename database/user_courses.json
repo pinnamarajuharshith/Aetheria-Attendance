@@ -1,0 +1,12 @@
+[
+  {
+    "id": "cbaad8d2-5a79-4214-9feb-fb5c30c25790",
+    "user_id": "admin@sagittalinfra.com",
+    "course_id": "5c8eedbc-228e-4e59-a20d-786863f80f27",
+    "status": "In Progress",
+    "progress": 0,
+    "enrolled_at": "2026-04-18T09:36:15.9889+00:00",
+    "completed_at": null,
+    "updated_at": "2026-04-18T09:36:15.9889+00:00"
+  }
+]

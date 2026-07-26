@@ -1,0 +1,6 @@
+@echo off
+echo Starting Traccar Backend...
+start "Traccar Server" java -jar traccar_server\tracker-server.jar traccar_server\conf\traccar.xml
+
+echo Starting Frontend...
+powershell -ExecutionPolicy Bypass -Command "npm run dev"

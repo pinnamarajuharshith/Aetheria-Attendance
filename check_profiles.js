@@ -1,0 +1,1 @@
+import sqlite3 from "sqlite3"; import path from "path"; const dbPath = path.join(process.env.APPDATA, "Aetheria", "aetheria.db"); const db = new sqlite3.Database(dbPath); db.all("PRAGMA table_info(profiles);", (err, rows) => { console.log(rows); db.close(); });

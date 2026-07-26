@@ -1,0 +1,144 @@
+{
+  "name": "jio-attendance-clone",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently \"vite --host\" \"set AETHERIA_LICENSE_KEY=AETH-1177DB2BD8CD9C38FC8C567E&& set AETHERIA_HANDSHAKE_KEY=SECRET_AETHERIA_TOKEN_99&& node server.js\"",
+    "build": "vite build",
+    "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "preview": "concurrently \"vite preview --host --port 5176 --strictPort\" \"set AETHERIA_LICENSE_KEY=AETH-1177DB2BD8CD9C38FC8C567E&& set AETHERIA_HANDSHAKE_KEY=SECRET_AETHERIA_TOKEN_99&& node server.js\"",
+    "electron:build": "vite build && electron-builder",
+    "build:linux": "vite build && electron-builder --linux"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.4.2",
+    "@capacitor/camera": "^8.2.1",
+    "@capacitor/core": "^8.4.2",
+    "@capacitor/geolocation": "^8.2.0",
+    "@emailjs/browser": "^4.4.1",
+    "@google/genai": "^1.30.0",
+    "@jitsi/react-sdk": "^1.4.4",
+    "@supabase/supabase-js": "^2.108.2",
+    "@types/bcryptjs": "^2.4.6",
+    "@types/papaparse": "^5.5.2",
+    "acorn": "^8.17.0",
+    "bcryptjs": "^3.0.3",
+    "canvas": "^3.2.3",
+    "core-js": "^3.49.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.3",
+    "electron-updater": "^6.8.9",
+    "express": "^5.2.1",
+    "express-rate-limit": "^8.2.1",
+    "face-api.js": "^0.22.2",
+    "helmet": "^8.1.0",
+    "html2canvas": "^1.4.1",
+    "jsonwebtoken": "^9.0.3",
+    "jspdf": "^3.0.4",
+    "jspdf-autotable": "^5.0.2",
+    "jszip": "^3.10.1",
+    "kafkajs": "^2.2.4",
+    "ldapjs": "^3.0.7",
+    "leaflet": "^1.9.4",
+    "lucide-react": "^0.576.0",
+    "mongodb": "^7.4.0",
+    "multer": "^2.2.0",
+    "node-cron": "^4.5.0",
+    "node-machine-id": "^1.1.12",
+    "node-ssh": "^13.2.1",
+    "nodemailer": "^9.0.3",
+    "papaparse": "^5.5.4",
+    "pdfkit": "^0.19.1",
+    "pg": "^8.22.0",
+    "pg-format": "^1.0.4",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-hot-toast": "^2.6.0",
+    "react-leaflet": "^4.2.1",
+    "react-webcam": "^7.2.0",
+    "regenerator-runtime": "^0.14.1",
+    "sharp": "^0.35.3",
+    "socket.io": "^4.8.3",
+    "sqlite3": "^6.0.1",
+    "tesseract.js": "^6.0.1",
+    "validator": "^13.15.23",
+    "vite-plugin-pwa": "^1.1.0",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.4.2",
+    "@types/leaflet": "^1.9.3",
+    "@types/react": "^18.2.15",
+    "@types/react-dom": "^18.2.7",
+    "@typescript-eslint/eslint-plugin": "^8.64.0",
+    "@typescript-eslint/parser": "^8.64.0",
+    "@vitejs/plugin-basic-ssl": "^1.2.0",
+    "@vitejs/plugin-legacy": "^4.1.1",
+    "@vitejs/plugin-react": "^4.0.3",
+    "autoprefixer": "^10.4.22",
+    "concurrently": "^10.0.3",
+    "cross-env": "^10.1.0",
+    "electron": "^42.5.0",
+    "electron-builder": "^26.15.3",
+    "eslint": "^10.7.0",
+    "playwright": "^1.61.1",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.1",
+    "terser": "^5.48.0",
+    "typescript": "^5.0.2",
+    "vite": "^4.4.5",
+    "vite-plugin-mkcert": "^2.1.0",
+    "wait-on": "^9.0.10"
+  },
+  "overrides": {
+    "node-fetch": "^2.6.7"
+  },
+  "build": {
+    "appId": "com.aetheria.desktop",
+    "productName": "Aetheria",
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "Office"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": false,
+      "perMachine": true,
+      "runAfterFinish": true
+    },
+    "extraResources": [
+      {
+        "from": "server.js",
+        "to": "server.js"
+      },
+      {
+        "from": "db",
+        "to": "db"
+      },
+      {
+        "from": "template.db",
+        "to": "template.db"
+      }
+    ],
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://downloads.aetheriatechnologies.com"
+      }
+    ]
+  }
+}
