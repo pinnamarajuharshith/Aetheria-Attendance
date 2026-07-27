@@ -115,9 +115,14 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
             </span>
           </div>
         )}
-        <h1 className="text-xl font-bold tracking-tight hidden sm:block">
-          {saasConfig.company_name || 'Aetheria Presence'}
-        </h1>
+        <div className="hidden sm:flex flex-col">
+          <h1 className="text-xl font-bold tracking-tight leading-none">
+            Aetheria Attendance
+          </h1>
+          <span className="text-xs text-blue-200 mt-1 uppercase">
+            {saasConfig.company_name || 'Enterprise'}
+          </span>
+        </div>
         <button className="lg:hidden ml-2" onClick={onMenuClick}>
           <MenuIcon />
         </button>

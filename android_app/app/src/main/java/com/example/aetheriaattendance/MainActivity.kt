@@ -58,7 +58,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppScreen(this)
+                    MainNavigation()
                 }
             }
         }
@@ -95,14 +95,14 @@ class MainActivity : ComponentActivity() {
             val prefs = context.getSharedPreferences("AetheriaPrefs", Context.MODE_PRIVATE)
             prefs.edit().apply {
                 putString("USER_ID", userId)
-                putFloat("TARGET_LAT", lat.toFloat())
-                putFloat("TARGET_LNG", lng.toFloat())
+                putLong("TARGET_LAT", java.lang.Double.doubleToRawLongBits(lat))
+                putLong("TARGET_LNG", java.lang.Double.doubleToRawLongBits(lng))
                 putFloat("TARGET_RADIUS", radius.toFloat())
             }.apply()
             
             Intent(context, LocationService::class.java).apply {
                 action = LocationService.ACTION_START
-                context.startService(this)
+                ContextCompat.startForegroundService(context, this)
             }
         }
 
@@ -115,7 +115,7 @@ class MainActivity : ComponentActivity() {
             
             Intent(context, LocationService::class.java).apply {
                 action = LocationService.ACTION_START
-                context.startService(this)
+                ContextCompat.startForegroundService(context, this)
             }
         }
 
@@ -125,6 +125,20 @@ class MainActivity : ComponentActivity() {
                 action = LocationService.ACTION_STOP
                 context.startService(this)
             }
+        }
+
+        @JavascriptInterface
+        fun onLoginSuccess(email: String, role: String) {
+            val prefs = context.getSharedPreferences("AetheriaPrefs", Context.MODE_PRIVATE)
+            prefs.edit().apply {
+                putString("USER_EMAIL", email)
+                putString("USER_ROLE", role)
+                putBoolean("IS_LOGGED_IN", true)
+            }.apply()
+            
+            // Note: We avoid starting the TrackingService directly from the background thread here 
+            // as it can cause an IllegalStateException on Android 8+ (App is in background).
+            // The web app will explicitly call startTracking() when needed via the UI.
         }
     }
 }
@@ -144,6 +158,12 @@ fun AppScreen(activity: MainActivity) {
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            androidx.compose.foundation.Image(
+                painter = androidx.compose.ui.res.painterResource(id = com.example.aetheriaattendance.R.drawable.ic_aetheria),
+                contentDescription = "Company Logo",
+                modifier = Modifier.size(120.dp)
+            )
+            Spacer(modifier = Modifier.height(24.dp))
             Text("Welcome to Aetheria", style = MaterialTheme.typography.headlineMedium)
             Spacer(modifier = Modifier.height(16.dp))
             OutlinedTextField(
@@ -176,6 +196,19 @@ fun AppScreen(activity: MainActivity) {
                     settings.databaseEnabled = true
                     settings.mediaPlaybackRequiresUserGesture = false
                     webViewClient = object : WebViewClient() {
+                        @android.annotation.SuppressLint("WebViewClientOnReceivedSslError")
+                        override fun onReceivedSslError(view: WebView?, handler: android.webkit.SslErrorHandler?, error: android.net.http.SslError?) {
+                            handler?.proceed() // Ignore SSL errors for local development/Cloudflare quirks
+                            android.widget.Toast.makeText(context, "SSL Warning Ignored", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+
+                        override fun onReceivedHttpError(view: WebView?, request: android.webkit.WebResourceRequest?, errorResponse: android.webkit.WebResourceResponse?) {
+                            super.onReceivedHttpError(view, request, errorResponse)
+                            if (request?.isForMainFrame == true) {
+                                android.widget.Toast.makeText(context, "HTTP Error: ${errorResponse?.statusCode}", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                        }
+
                         override fun onReceivedError(
                             view: WebView?,
                             request: android.webkit.WebResourceRequest?,
@@ -192,6 +225,22 @@ fun AppScreen(activity: MainActivity) {
                         }
                     }
                     webChromeClient = object : WebChromeClient() {
+                        override fun onConsoleMessage(consoleMessage: android.webkit.ConsoleMessage?): Boolean {
+                            if ((consoleMessage?.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.ERROR || 
+                                 consoleMessage?.messageLevel() == android.webkit.ConsoleMessage.MessageLevel.WARNING) && 
+                                 consoleMessage.message()?.contains("favicon") == false) {
+                                android.util.Log.e("WebViewError", "${consoleMessage.message()} -- From line ${consoleMessage.lineNumber()} of ${consoleMessage.sourceId()}")
+                                android.widget.Toast.makeText(context, "JS Error: ${consoleMessage.message()}", android.widget.Toast.LENGTH_LONG).show()
+                            }
+                            return super.onConsoleMessage(consoleMessage)
+                        }
+
+                        override fun onJsAlert(view: WebView?, url: String?, message: String?, result: android.webkit.JsResult?): Boolean {
+                            android.widget.Toast.makeText(context, "Alert: $message", android.widget.Toast.LENGTH_LONG).show()
+                            result?.confirm()
+                            return true
+                        }
+
                         override fun onPermissionRequest(request: PermissionRequest?) {
                             // Automatically grant camera and mic permissions requested by the web app
                             request?.grant(request.resources)

@@ -1,0 +1,27 @@
+Tunnels:
+
+
+Route:
+
+[sudo] password for harshithvarma: This command expects the format "cloudflared tunnel route dns <tunnel name/id> <hostname>"
+See 'cloudflared route dns --help'.
+
+Curl HTTPS:
+HTTP/1.1 200 OK
+Vary: Origin
+Content-Type: text/html
+Cache-Control: no-cache
+Etag: W/"b9b-urGcCdnHL0NaBTaist+8KJaxqBI"
+Date: Mon, 27 Jul 2026 16:04:03 GMT
+Connection: keep-alive
+Keep-Alive: timeout=5
+% Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+
+Curl HTTP:
+
+% Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0  0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+curl: (1) Received HTTP/0.9 when not allowed

@@ -161,9 +161,11 @@ const Sidebar: React.FC<SidebarProps & { isOpen?: boolean; onClose?: () => void;
         )}
         <div className="flex flex-col">
           <span className="font-bold text-gray-800 dark:text-gray-100 leading-tight">
-            {saasConfig.company_name || 'Aetheria SaaS'}
+            Aetheria Attendance
           </span>
-          <span className="text-xs text-brand-secondary font-medium tracking-wide">ENTERPRISE</span>
+          <span className="text-xs text-brand-secondary font-medium tracking-wide uppercase">
+            {saasConfig.company_name || 'ENTERPRISE'}
+          </span>
         </div>
       </div>
         <div className="px-4 mb-4">

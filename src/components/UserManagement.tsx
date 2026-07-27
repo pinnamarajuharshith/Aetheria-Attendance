@@ -535,16 +535,6 @@ const UserManagement: React.FC<UserManagementProps> = ({
                                             </div>
                                         )}
                                         <div>
-                                            <label className="block text-sm font-medium text-gray-700 mb-1">Company</label>
-                                            <input
-                                                type="text"
-                                                value={formData.company}
-                                                onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                                                className="w-full p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-[#004F8F] outline-none"
-                                                placeholder="e.g. Aetheria"
-                                            />
-                                        </div>
-                                        <div>
                                             <label className="block text-sm font-medium text-gray-700 mb-1">Monthly Salary (₹)</label>
                                             <input
                                                 type="number"

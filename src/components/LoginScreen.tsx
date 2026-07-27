@@ -187,7 +187,7 @@ const LoginScreen: React.FC<LoginScreenProps> = ({
               {saasConfig.company_logo ? (
                 <img src={saasConfig.company_logo} alt="Logo" className="w-full h-full object-contain rounded-2xl" />
               ) : (
-                <ShieldIcon />
+                <img src="/aetheria_logo.png" alt="Aetheria Logo" className="w-full h-full object-contain rounded-2xl" />
               )}
             </div>
             <h1 className="text-2xl font-extrabold premium-gradient-text tracking-tight">
