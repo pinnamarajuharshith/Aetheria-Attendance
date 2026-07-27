@@ -8,6 +8,13 @@ import autoprefixer from 'autoprefixer';
 import fs from 'fs';
 import path from 'path';
 
+let backendProtocol = 'http';
+try {
+  if (fs.existsSync(path.join(__dirname, "../digital twin/portal/certificates/localhost-key.pem"))) {
+    backendProtocol = 'https';
+  }
+} catch (e) {}
+
 export default defineConfig({
   plugins: [
     react(),
@@ -74,7 +81,7 @@ export default defineConfig({
     hmr: true,
     proxy: {
       '/api': {
-        target: 'https://127.0.0.1:3001', // Local Backend
+        target: `${backendProtocol}://127.0.0.1:3001`, // Local Backend
         changeOrigin: true,
         secure: false,
       },
