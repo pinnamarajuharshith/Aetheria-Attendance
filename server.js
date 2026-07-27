@@ -679,6 +679,11 @@ app.post("/api/settings/saas_full", async (req, res) => {
           [key, value],
         );
       }
+      
+      // Cascade company name change to all users
+      if (key === 'company_name') {
+        await pool.query("UPDATE profiles SET company = $1", [value]);
+      }
     }
     res.json({ success: true });
   } catch (err) {
