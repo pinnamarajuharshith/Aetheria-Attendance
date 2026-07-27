@@ -5,3 +5,5 @@ dist/
 *.log
 packer_cache/
 release/
+
+template.db
