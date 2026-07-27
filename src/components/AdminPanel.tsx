@@ -420,7 +420,7 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onNotify, onNavigate, currentUs
         )}
 
       {/* SaaS Settings Card */}
-      {currentUser && ['Super Admin', 'Master Admin'].includes(currentUser.role) && (
+      {currentUser && ['super admin', 'master admin', 'admin', 'company admin'].includes((currentUser.role || '').toLowerCase()) && (
         <SaaSSettingsCard onNotify={onNotify} />
       )}
       </div>

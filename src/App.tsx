@@ -672,15 +672,16 @@ const App: React.FC = () => {
           };
 
           // Determine view
-          if (userProfile.role === 'Super Admin' || userProfile.role === 'CEO' || userProfile.role === 'Master Admin') {
+          const roleLower = (userProfile.role || '').toLowerCase();
+          if (['super admin', 'ceo', 'master admin', 'admin'].includes(roleLower)) {
             setCurrentView('Dashboard');
-          } else if (userProfile.role === 'HR') {
+          } else if (roleLower === 'hr') {
             setCurrentView('HR Panel');
-          } else if (userProfile.role === 'Manager') {
+          } else if (roleLower === 'manager') {
             setCurrentView('Manager Dashboard');
-          } else if (userProfile.role === 'Accountant') {
+          } else if (roleLower === 'accountant') {
             setCurrentView('Accountant Dashboard');
-          } else if (userProfile.role === 'Admin' || userProfile.role === 'Company Admin') {
+          } else if (['company admin', 'site admin'].includes(roleLower)) {
             setCurrentView('Admin Panel');
           } else {
             setCurrentView('Attendance');
@@ -735,15 +736,16 @@ const App: React.FC = () => {
         setIsLoggedIn(true);
         checkFaceRegistration(profile.email);
         
-        if (profile.role === 'Super Admin' || profile.role === 'CEO' || profile.role === 'Master Admin') {
+        const roleLower = (profile.role || '').toLowerCase();
+        if (['super admin', 'ceo', 'master admin', 'admin'].includes(roleLower)) {
           setCurrentView('Dashboard');
-        } else if (profile.role === 'HR') {
+        } else if (roleLower === 'hr') {
           setCurrentView('HR Panel');
-        } else if (profile.role === 'Manager') {
+        } else if (roleLower === 'manager') {
           setCurrentView('Manager Dashboard');
-        } else if (profile.role === 'Accountant') {
+        } else if (roleLower === 'accountant') {
           setCurrentView('Accountant Dashboard');
-        } else if (profile.role === 'Admin' || profile.role === 'Company Admin') {
+        } else if (['company admin', 'site admin'].includes(roleLower)) {
           setCurrentView('Admin Panel');
         } else {
           setCurrentView('Attendance');
