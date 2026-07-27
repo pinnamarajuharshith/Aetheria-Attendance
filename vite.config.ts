@@ -10,10 +10,16 @@ import path from 'path';
 
 let backendProtocol = 'http';
 try {
-  if (fs.existsSync(path.join(__dirname, "../digital twin/portal/certificates/localhost-key.pem"))) {
+  const keyPath = path.join(__dirname, "../digital twin/portal/certificates/localhost-key.pem");
+  const certPath = path.join(__dirname, "../digital twin/portal/certificates/localhost.pem");
+  if (fs.existsSync(keyPath) && fs.existsSync(certPath)) {
+    fs.readFileSync(keyPath);
+    fs.readFileSync(certPath);
     backendProtocol = 'https';
   }
-} catch (e) {}
+} catch (e) {
+  // If reading fails, fall back to HTTP, exactly like server.js
+}
 
 export default defineConfig({
   plugins: [
