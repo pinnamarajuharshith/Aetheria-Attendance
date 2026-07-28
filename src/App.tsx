@@ -1140,7 +1140,23 @@ const App: React.FC = () => {
     const finalClaims = !isAetheria && userDomain && c ? c.filter((claim: any) => allowedEmails.has(claim.user_id) || allowedNames.has(claim.employee_name)) : c;
     const finalTickets = !isAetheria && userDomain && ticketsData ? ticketsData.filter((ticket: any) => allowedEmails.has(ticket.employee_id) || allowedEmails.has(ticket.assigned_to)) : ticketsData;
 
-    if (finalAtt) setAttendanceSessions(finalAtt);
+    if (finalAtt) {
+      setAttendanceSessions(finalAtt);
+      
+      // Re-sync Geofence tracking for active session
+      if (currentUser.role === 'Employee') {
+        const todayStr = new Date().toISOString().split('T')[0];
+        const activeSession = finalAtt.find((s: any) => s.user_id === currentUser.email && s.date === todayStr && s.check_out_time === null);
+        if (activeSession && typeof window !== 'undefined' && (window as any).AndroidApp) {
+          const officeLoc = finalLoc ? finalLoc.find((l: any) => l.name === currentUser.office_location) : null;
+          if ((window as any).AndroidApp.startTrackingWithGeofence && officeLoc) {
+            (window as any).AndroidApp.startTrackingWithGeofence(currentUser.email, officeLoc.lat, officeLoc.lng, officeLoc.radius || 500);
+          } else {
+            (window as any).AndroidApp.startTracking(currentUser.email);
+          }
+        }
+      }
+    }
     if (finalTasks) setTasks(finalTasks);
 
     let activeLeaves: any[] = [];
