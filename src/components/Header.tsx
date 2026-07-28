@@ -104,7 +104,7 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
   };
 
   return (
-    <header className="h-16 w-full shrink-0 bg-[#004F8F] text-white flex items-center justify-between px-4 shadow-md z-50 relative">
+    <header className="h-16 w-full shrink-0 bg-blue-900 text-white flex items-center justify-between px-4 shadow-md z-50 relative" style={{ backgroundColor: '#004F8F' }}>
       <div className="flex items-center gap-3">
         {saasConfig.company_logo ? (
           <img src={saasConfig.company_logo} alt="Logo" className="h-8 w-auto object-contain rounded" />

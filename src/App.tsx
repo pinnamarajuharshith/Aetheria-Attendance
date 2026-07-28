@@ -434,7 +434,7 @@ const App: React.FC = () => {
   }, [isLoggedIn, currentUser?.email]);
 
   // Navigation State
-  const [currentView, setCurrentView] = useState('Attendance');
+  const [currentView, setCurrentView] = useState('Dashboard');
   const [pending2FAUser, setPending2FAUser] = useState<UserProfile | null>(null); // State for user pending 2FA
 
   // Notification State
@@ -1576,7 +1576,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="fixed inset-0 w-full h-full flex flex-col bg-[#F3F4F6] overflow-hidden font-sans text-gray-900">
+    <div className="fixed inset-0 w-full h-full flex flex-col bg-gray-100 overflow-hidden font-sans text-gray-900" style={{ backgroundColor: '#f3f4f6' }}>
       <Header 
         user={currentUser}
         onLogout={handleLogout}
