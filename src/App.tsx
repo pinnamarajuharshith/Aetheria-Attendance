@@ -1199,7 +1199,8 @@ const App: React.FC = () => {
       name: currentUser.name,
       date: today,
       check_in_time: new Date().toLocaleTimeString(),
-      location: location.label,
+      location: location.label, // keeping for backwards compatibility
+      check_in_location: JSON.stringify(location),
       lat: location.lat,
       lng: location.lng,
       status: 'Present',
@@ -1210,6 +1211,9 @@ const App: React.FC = () => {
       newSession.status = 'Half Day';
       newSession.is_half_day = 1;
       newSession.notes = 'System Flag: Mock Location / Developer Mode Detected';
+    } else if (location.reason) {
+      newSession.status = 'Pending Approval';
+      newSession.notes = 'Out of Bounds Reason: ' + location.reason;
     }
 
     // Check if already checked in
@@ -1443,6 +1447,19 @@ const App: React.FC = () => {
         }
 
       case 'Attendance':
+        if (!isFaceRegistered) {
+          return (
+            <FaceRegistration 
+              userId={currentUser.email} 
+              onComplete={(descriptor) => {
+                setIsFaceRegistered(true);
+                if (descriptor) {
+                  setCurrentUser(prev => ({ ...prev, face_descriptor: descriptor }));
+                }
+              }} 
+            />
+          );
+        }
         return (
           <FaceAttendance
             userId={currentUser.email}
