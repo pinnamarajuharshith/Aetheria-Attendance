@@ -27,9 +27,9 @@ export default defineConfig({
     legacy({
       targets: ['defaults', 'not IE 11']
     }),
-    ...(process.env.NODE_ENV !== 'production' ? [mkcert({
-      hosts: ['localhost', 'test.aetheriatechnologies.com', 'attendance.aetheriatechnologies.com']
-    })] : []),
+    // ...(process.env.NODE_ENV !== 'production' ? [mkcert({
+    //  hosts: ['localhost', 'test.aetheriatechnologies.com', 'attendance.aetheriatechnologies.com']
+    // })] : []),
     VitePWA({
       strategies: 'injectManifest',
       srcDir: 'public',
