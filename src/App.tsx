@@ -1575,8 +1575,16 @@ const App: React.FC = () => {
     return <MaintenanceScreen isAdmin={isAdmin} onBypass={() => setIsBypassed(true)} />;
   }
 
+  const [windowHeight, setWindowHeight] = useState(window.innerHeight);
+
+  useEffect(() => {
+    const handleResize = () => setWindowHeight(window.innerHeight);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
   return (
-    <div className="w-full h-full min-h-screen flex flex-col font-sans text-gray-900 bg-gray-100">
+    <div className="w-full flex flex-col font-sans text-gray-900 bg-gray-100" style={{ minHeight: windowHeight ? `${windowHeight}px` : '100vh', height: windowHeight ? `${windowHeight}px` : '100vh' }}>
       
       {/* EXTREME DEBUG OVERLAY */}
       <div style={{ position: 'fixed', bottom: 0, left: 0, backgroundColor: 'black', color: 'lime', padding: '10px', zIndex: 999999, fontSize: '10px', fontFamily: 'monospace', opacity: 0.9, pointerEvents: 'none' }}>
@@ -1604,7 +1612,7 @@ const App: React.FC = () => {
           onClose={() => setIsMobileMenuOpen(false)}
           onLogout={handleLogout}
         />
-        <main className="w-full flex flex-col relative">
+        <main className="w-full flex flex-col relative" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
           {renderContent()}
         </main>
       </div>

@@ -369,8 +369,8 @@ const FaceAttendance: React.FC<FaceAttendanceProps> = ({ userId, user, locations
         }
     };
 
-  return (
-        <div className="flex flex-col min-h-screen w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 md:p-8 transition-colors">
+    return (
+        <div className="flex flex-col flex-1 min-h-full w-full bg-gray-50 dark:bg-gray-900 p-4 sm:p-6 md:p-8 transition-colors">
             {outOfBoundsData && (
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
             <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
