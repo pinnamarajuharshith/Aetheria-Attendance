@@ -1579,14 +1579,14 @@ const App: React.FC = () => {
     <div className="w-full flex flex-col font-sans text-gray-900" style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
       
       {/* EXTREME DEBUG OVERLAY */}
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'black', color: 'lime', padding: '20px', zIndex: 999999, fontSize: '14px', fontFamily: 'monospace', opacity: 0.9 }}>
+      <div style={{ position: 'fixed', bottom: 0, left: 0, backgroundColor: 'black', color: 'lime', padding: '10px', zIndex: 999999, fontSize: '10px', fontFamily: 'monospace', opacity: 0.9, pointerEvents: 'none' }}>
         DEBUG STATS:<br/>
         isLoggedIn: {String(isLoggedIn)}<br/>
         isLoading: {String(isLoading)}<br/>
         currentView: {String(currentView)}<br/>
         role: {String(currentUser?.role)}<br/>
         name: {String(currentUser?.name)}<br/>
-        window.innerHeight: {typeof window !== 'undefined' ? window.innerHeight : 'N/A'}<br/>
+        window.innerHeight: {typeof window !== 'undefined' ? window.innerHeight : 'SSR'}
       </div>
 
       <Header 

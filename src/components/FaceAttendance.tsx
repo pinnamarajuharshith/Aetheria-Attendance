@@ -452,7 +452,7 @@ const FaceAttendance: React.FC<FaceAttendanceProps> = ({ userId, user, locations
                 )}
 
                 {attendanceState !== 'holiday' && (
-                <div className="relative shrink-0 rounded-3xl overflow-hidden shadow-2xl border-[6px] border-brand-primary w-full max-w-lg aspect-[3/4] sm:aspect-square md:aspect-[4/3] lg:aspect-video bg-black transition-all">
+                <div className="relative shrink-0 rounded-3xl overflow-hidden shadow-2xl border-[6px] border-brand-primary w-full max-w-lg h-96 sm:h-[400px] md:h-[500px] lg:h-[600px] bg-black transition-all">
             {isModelLoaded ? (
               (typeof navigator !== 'undefined' && !!navigator.mediaDevices && !!navigator.mediaDevices.getUserMedia) ? (
                 <Webcam
