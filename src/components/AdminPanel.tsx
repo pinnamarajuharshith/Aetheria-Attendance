@@ -506,6 +506,9 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onNotify, onNavigate, currentUs
 
       {activeTab === 'Exceptions' && (
         <>
+      {/* Daily Exceptions Review */}
+      <AttendanceExceptionsReview users={users} shifts={shifts} />
+
       {/* Attendance Correction Requests */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 mb-8">
         <div className="px-6 py-4 border-b border-gray-200 bg-gray-50 flex justify-between items-center">
