@@ -254,7 +254,12 @@ fun AppScreen(activity: MainActivity) {
                         }
                     }
                     addJavascriptInterface(activity.WebAppInterface(context), "AndroidApp")
-                    loadUrl("https://$workspaceId.aetheriatechnologies.com")
+                    
+                    // Force clear cache and storage on startup to fix PWA white screen issues
+                    clearCache(true)
+                    android.webkit.WebStorage.getInstance().deleteAllData()
+                    
+                    loadUrl("https://$workspaceId.aetheriatechnologies.com?v=${System.currentTimeMillis()}")
                 }
             }
         )

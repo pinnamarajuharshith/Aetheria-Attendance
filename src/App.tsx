@@ -1576,7 +1576,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-[#F3F4F6] overflow-hidden font-sans text-gray-900">
+    <div className="fixed inset-0 w-full h-full flex flex-col bg-[#F3F4F6] overflow-hidden font-sans text-gray-900">
       <Header 
         user={currentUser}
         onLogout={handleLogout}
