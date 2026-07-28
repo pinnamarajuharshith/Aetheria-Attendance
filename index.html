@@ -39,16 +39,6 @@
 <body>
   <div id="root"></div>
   <script>
-    // Global error handlers - Silenced in production
-    window.__DEBUG_ERRORS = [];
-    window.onerror = function (message, source, lineno, colno, error) {
-      window.__DEBUG_ERRORS.push({ message, source, lineno, colno, error: error ? error.stack : 'No stack' });
-      return false;
-    };
-    window.addEventListener('unhandledrejection', function (event) {
-      window.__DEBUG_ERRORS.push({ type: 'unhandledrejection', reason: event.reason });
-    });
-
     // Fallback if React doesn't mount after 3 seconds
     setTimeout(() => {
       var root = document.getElementById('root');
@@ -57,7 +47,6 @@
         fixDiv.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:white;color:black;z-index:999997;padding:20px;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;';
         fixDiv.innerHTML = '<h2>App Failed to Load</h2>' +
           '<p>The app encountered a critical error before starting.</p>' +
-          (window.__DEBUG_ERRORS.length > 0 ? '<p style="color:red">Errors detected! See red/orange boxes.</p>' : '<p style="color:red">No JS errors detected. Possible 404 or network issue.</p>') +
           '<button onclick="localStorage.clear(); sessionStorage.clear(); navigator.serviceWorker.getRegistrations().then(r => { r.forEach(reg => reg.unregister()); window.location.reload(true); })" style="padding:15px 30px;background:#005AAC;color:white;border:none;border-radius:8px;font-size:16px;margin-top:20px;">Force Hard Reset & Clear Cache</button>';
         document.body.appendChild(fixDiv);
       }
