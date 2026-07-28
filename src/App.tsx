@@ -110,6 +110,13 @@ const Toast = ({ notifications, onClose }: { notifications: Notification[], onCl
 
 
 const App: React.FC = () => {
+  const [windowHeight, setWindowHeight] = useState(window.innerHeight);
+
+  useEffect(() => {
+    const handleResize = () => setWindowHeight(window.innerHeight);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
 
   
   // Authentication State
@@ -1574,14 +1581,6 @@ const App: React.FC = () => {
     const isAdmin = currentUser?.role === 'Super Admin' || currentUser?.role === 'Master Admin';
     return <MaintenanceScreen isAdmin={isAdmin} onBypass={() => setIsBypassed(true)} />;
   }
-
-  const [windowHeight, setWindowHeight] = useState(window.innerHeight);
-
-  useEffect(() => {
-    const handleResize = () => setWindowHeight(window.innerHeight);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   return (
     <div className="w-full flex flex-col font-sans text-gray-900 bg-gray-100" style={{ minHeight: windowHeight ? `${windowHeight}px` : '100vh', height: windowHeight ? `${windowHeight}px` : '100vh' }}>
