@@ -259,8 +259,8 @@ const App: React.FC = () => {
 
     // 3. Request Notification Permission
     if (typeof window !== 'undefined' && 'Notification' in window) {
-      if (Notification.permission !== 'granted' && Notification.permission !== 'denied') {
-        Notification.requestPermission();
+      if ('Notification' in window && Notification.permission !== 'granted' && Notification.permission !== 'denied') {
+        ('Notification' in window ? Notification.requestPermission() : Promise.resolve('denied'));
       }
     }
   }, []);
@@ -273,7 +273,7 @@ const App: React.FC = () => {
       try {
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
         
-        if (Notification.permission === 'granted') {
+        if ('Notification' in window && Notification.permission === 'granted') {
           const res = await fetch('/api/notifications/vapidPublicKey');
           if (!res.ok) return;
           const vapidPublicKey = await res.text();
@@ -395,7 +395,7 @@ const App: React.FC = () => {
           console.log('Processing Insert:', newMsg);
 
           // Show Native Notification
-          if (Notification.permission === 'granted') {
+          if ('Notification' in window && Notification.permission === 'granted') {
             try {
               new Notification(newMsg.title || 'New Announcement', {
                 body: newMsg.message || 'Check the dashboard for details.',
@@ -887,8 +887,8 @@ const App: React.FC = () => {
         try { offs = typeof currentUser.weekly_offs === 'string' ? JSON.parse(currentUser.weekly_offs) : (currentUser.weekly_offs || []); } catch(e){}
         if (offs.includes(todayName)) return;
 
-        if (Notification.permission === 'default') {
-          await Notification.requestPermission();
+        if ('Notification' in window && Notification.permission === 'default') {
+          await ('Notification' in window ? Notification.requestPermission() : Promise.resolve('denied'));
         }
 
         const todayStr = now.toISOString().split('T')[0];
@@ -900,7 +900,7 @@ const App: React.FC = () => {
           .eq('date', todayStr)
           .maybeSingle();
 
-        if (!data && Notification.permission === 'granted') {
+        if (!data && 'Notification' in window && Notification.permission === 'granted') {
           const reminderKey = 'attendance_reminder_' + todayStr;
           if (!localStorage.getItem(reminderKey)) {
             new Notification('Attendance Reminder', {

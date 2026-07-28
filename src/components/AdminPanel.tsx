@@ -397,11 +397,11 @@ const AdminPanel: React.FC<AdminPanelProps> = ({ onNotify, onNavigate, currentUs
 
             <button
               onClick={() => {
-                if (Notification.permission === 'granted') {
+                if ('Notification' in window && Notification.permission === 'granted') {
                   new Notification('Test Notification', { body: 'This is a test from the Admin Panel' });
                   onNotify('Test notification sent to device', 'info');
                 } else {
-                  Notification.requestPermission().then(p => {
+                  ('Notification' in window ? Notification.requestPermission() : Promise.resolve('denied')).then(p => {
                     if (p === 'granted') {
                       new Notification('Test Notification', { body: 'Permission granted!' });
                     } else {

@@ -67,10 +67,10 @@ const AdminNotifications: React.FC = () => {
             }
         };
 
-        if (Notification.permission === 'granted') {
+        if ('Notification' in window && Notification.permission === 'granted') {
             showLocalNotification();
         } else {
-            Notification.requestPermission().then((permission) => {
+            ('Notification' in window ? Notification.requestPermission() : Promise.resolve('denied')).then((permission) => {
                 if (permission === 'granted') {
                     showLocalNotification();
                 } else {

@@ -136,7 +136,7 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
             onClick={() => {
               setShowDropdown(!showDropdown);
               if ('Notification' in window && Notification.permission === 'default') {
-                Notification.requestPermission().catch(console.error);
+                ('Notification' in window ? Notification.requestPermission() : Promise.resolve('denied')).catch(console.error);
               }
             }}
             className="p-2 hover:bg-blue-800 rounded-full transition-colors text-blue-100 hover:text-white relative"
