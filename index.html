@@ -39,25 +39,40 @@
 <body>
   <div id="root"></div>
   <script>
-    // Global error handlers (silent in production)
+    // Global error handlers - NOW FORCING ALL ERRORS VISIBLE
+    window.__DEBUG_ERRORS = [];
     window.onerror = function (message, source, lineno, colno, error) {
-      if (typeof message === 'string' && (message.includes("Cannot read properties of null") || message === "Script error.")) {
-        return true; 
-      }
-      console.error('Error:', message, source, lineno);
+      window.__DEBUG_ERRORS.push({ message, source, lineno, colno, error: error ? error.stack : 'No stack' });
       var errDiv = document.createElement('div');
-      errDiv.style.cssText = 'position:fixed;top:0;left:0;width:100%;background:red;color:white;z-index:99999;padding:20px;font-size:12px;word-wrap:break-word;';
-      errDiv.innerText = 'WebView JS Error: ' + message + ' at line ' + lineno;
+      errDiv.style.cssText = 'position:fixed;top:0;left:0;width:100%;background:#b91c1c;color:white;z-index:999999;padding:20px;font-size:14px;word-wrap:break-word;box-shadow:0 4px 6px rgba(0,0,0,0.3);';
+      errDiv.innerHTML = '<strong>CRITICAL JS ERROR:</strong><br/>' + 
+                         message + '<br/><small>Line: ' + lineno + ' | Source: ' + source + '</small>' +
+                         (error && error.stack ? '<br/><br/><pre style="font-size:10px;overflow:auto;max-height:100px;">' + error.stack + '</pre>' : '');
       document.body.appendChild(errDiv);
       return false;
     };
     window.addEventListener('unhandledrejection', function (event) {
-      console.error('Promise Rejection:', event.reason);
+      window.__DEBUG_ERRORS.push({ type: 'unhandledrejection', reason: event.reason });
       var errDiv = document.createElement('div');
-      errDiv.style.cssText = 'position:fixed;top:50px;left:0;width:100%;background:orange;color:black;z-index:99999;padding:20px;font-size:12px;word-wrap:break-word;';
-      errDiv.innerText = 'Unhandled Rejection: ' + (event.reason ? (event.reason.message || event.reason) : 'Unknown');
+      errDiv.style.cssText = 'position:fixed;top:100px;left:0;width:100%;background:#c2410c;color:white;z-index:999998;padding:20px;font-size:14px;word-wrap:break-word;';
+      errDiv.innerHTML = '<strong>PROMISE REJECTION:</strong><br/>' + (event.reason ? (event.reason.message || event.reason) : 'Unknown') +
+                         (event.reason && event.reason.stack ? '<br/><br/><pre style="font-size:10px;overflow:auto;max-height:100px;">' + event.reason.stack + '</pre>' : '');
       document.body.appendChild(errDiv);
     });
+
+    // Fallback if React doesn't mount after 3 seconds
+    setTimeout(() => {
+      var root = document.getElementById('root');
+      if (root && root.innerHTML.trim() === '') {
+        var fixDiv = document.createElement('div');
+        fixDiv.style.cssText = 'position:fixed;top:0;left:0;width:100%;height:100%;background:white;color:black;z-index:999997;padding:20px;font-family:sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;';
+        fixDiv.innerHTML = '<h2>App Failed to Load</h2>' +
+          '<p>The app encountered a critical error before starting.</p>' +
+          (window.__DEBUG_ERRORS.length > 0 ? '<p style="color:red">Errors detected! See red/orange boxes.</p>' : '<p style="color:red">No JS errors detected. Possible 404 or network issue.</p>') +
+          '<button onclick="localStorage.clear(); sessionStorage.clear(); navigator.serviceWorker.getRegistrations().then(r => { r.forEach(reg => reg.unregister()); window.location.reload(true); })" style="padding:15px 30px;background:#005AAC;color:white;border:none;border-radius:8px;font-size:16px;margin-top:20px;">Force Hard Reset & Clear Cache</button>';
+        document.body.appendChild(fixDiv);
+      }
+    }, 4000);
 
     // Polyfills for Node.js modules (bcryptjs, etc.)
     window.global = window;
