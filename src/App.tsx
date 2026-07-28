@@ -1576,7 +1576,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="w-full flex flex-col font-sans text-gray-900" style={{ minHeight: '100vh', backgroundColor: '#f3f4f6' }}>
+    <div className="w-full h-full min-h-screen flex flex-col font-sans text-gray-900 bg-gray-100">
       
       {/* EXTREME DEBUG OVERLAY */}
       <div style={{ position: 'fixed', bottom: 0, left: 0, backgroundColor: 'black', color: 'lime', padding: '10px', zIndex: 999999, fontSize: '10px', fontFamily: 'monospace', opacity: 0.9, pointerEvents: 'none' }}>
@@ -1604,7 +1604,7 @@ const App: React.FC = () => {
           onClose={() => setIsMobileMenuOpen(false)}
           onLogout={handleLogout}
         />
-        <main className="flex-1 relative overflow-y-auto overflow-x-hidden flex flex-col w-full">
+        <main className="w-full flex flex-col relative">
           {renderContent()}
         </main>
       </div>
