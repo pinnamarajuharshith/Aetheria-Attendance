@@ -130,6 +130,16 @@ const App: React.FC = () => {
   const [isFaceRegistered, setIsFaceRegistered] = useState(false);
   const [isMaintenanceMode, setIsMaintenanceMode] = useState(false);
   const [isBypassed, setIsBypassed] = useState(false);
+  const [isDeveloperMode, setIsDeveloperMode] = useState(false);
+  const [devModePassword, setDevModePassword] = useState('');
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined' && (window as any).AndroidApp) {
+      if ((window as any).AndroidApp.isDeveloperModeEnabled && (window as any).AndroidApp.isDeveloperModeEnabled()) {
+        setIsDeveloperMode(true);
+      }
+    }
+  }, []);
 
   // SaaS Subscription State
   const [isSubscriptionValid, setIsSubscriptionValid] = useState<boolean | null>(null);
@@ -402,7 +412,13 @@ const App: React.FC = () => {
           console.log('Processing Insert:', newMsg);
 
           // Show Native Notification
-          if ('Notification' in window && Notification.permission === 'granted') {
+          if (typeof window !== 'undefined' && (window as any).AndroidApp && (window as any).AndroidApp.showNotification) {
+            try {
+              (window as any).AndroidApp.showNotification(newMsg.title || 'New Announcement', newMsg.message || 'Check the dashboard for details.');
+            } catch (e) {
+              console.error('Android notification failed:', e);
+            }
+          } else if ('Notification' in window && Notification.permission === 'granted') {
             try {
               new Notification(newMsg.title || 'New Announcement', {
                 body: newMsg.message || 'Check the dashboard for details.',
@@ -894,7 +910,9 @@ const App: React.FC = () => {
         try { offs = typeof currentUser.weekly_offs === 'string' ? JSON.parse(currentUser.weekly_offs) : (currentUser.weekly_offs || []); } catch(e){}
         if (offs.includes(todayName)) return;
 
-        if ('Notification' in window && Notification.permission === 'default') {
+        if (typeof window !== 'undefined' && (window as any).AndroidApp && (window as any).AndroidApp.showNotification) {
+          // Native Android App Permission
+        } else if ('Notification' in window && Notification.permission === 'default') {
           await ('Notification' in window ? Notification.requestPermission() : Promise.resolve('denied'));
         }
 
@@ -907,13 +925,19 @@ const App: React.FC = () => {
           .eq('date', todayStr)
           .maybeSingle();
 
-        if (!data && 'Notification' in window && Notification.permission === 'granted') {
+        if (!data) {
           const reminderKey = 'attendance_reminder_' + todayStr;
           if (!localStorage.getItem(reminderKey)) {
-            new Notification('Attendance Reminder', {
-              body: `Hi ${currentUser.name}, you haven't checked in yet today!`,
-              icon: '/pwa-192x192.png'
-            });
+            if (typeof window !== 'undefined' && (window as any).AndroidApp && (window as any).AndroidApp.showNotification) {
+              (window as any).AndroidApp.showNotification('Attendance Reminder', `Hi ${currentUser.name}, you haven't checked in yet today!`);
+            } else if ('Notification' in window && Notification.permission === 'granted') {
+              try {
+                new Notification('Attendance Reminder', {
+                  body: `Hi ${currentUser.name}, you haven't checked in yet today!`,
+                  icon: '/pwa-192x192.png'
+                });
+              } catch(e) {}
+            }
             localStorage.setItem(reminderKey, 'true');
           }
         }
@@ -1597,6 +1621,41 @@ const App: React.FC = () => {
   if (isMaintenanceMode && !isBypassed) {
     const isAdmin = currentUser?.role === 'Super Admin' || currentUser?.role === 'Master Admin';
     return <MaintenanceScreen isAdmin={isAdmin} onBypass={() => setIsBypassed(true)} />;
+  }
+
+  if (isDeveloperMode) {
+    return (
+      <div className="min-h-screen bg-[#0B1120] flex flex-col justify-center items-center p-4">
+        <div className="bg-white rounded-2xl shadow-[0_0_40px_rgba(255,0,0,0.2)] p-8 max-w-md w-full text-center border-t-4 border-red-600">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+            </svg>
+          </div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2 tracking-tight">Security Alert</h2>
+          <p className="text-gray-600 mb-6 text-sm">Developer Mode / USB Debugging is enabled on this device. For security reasons, the app is blocked.</p>
+          <input 
+            type="password" 
+            placeholder="Admin Override Password"
+            className="w-full p-4 border border-gray-300 rounded-xl mb-4 bg-gray-50 focus:ring-2 focus:ring-[#005AAC] focus:border-transparent outline-none transition-all"
+            value={devModePassword}
+            onChange={(e) => setDevModePassword(e.target.value)}
+          />
+          <button 
+            className="w-full bg-[#005AAC] hover:bg-[#004a8f] text-white py-4 rounded-xl font-bold transition-all shadow-lg active:scale-95"
+            onClick={() => {
+              if (devModePassword === 'harshithadmin@2010') {
+                setIsDeveloperMode(false);
+              } else {
+                alert('Invalid Password');
+              }
+            }}
+          >
+            Override & Continue
+          </button>
+        </div>
+      </div>
+    );
   }
 
   return (

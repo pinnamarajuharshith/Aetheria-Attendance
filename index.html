@@ -39,25 +39,14 @@
 <body>
   <div id="root"></div>
   <script>
-    // Global error handlers - NOW FORCING ALL ERRORS VISIBLE
+    // Global error handlers - Silenced in production
     window.__DEBUG_ERRORS = [];
     window.onerror = function (message, source, lineno, colno, error) {
       window.__DEBUG_ERRORS.push({ message, source, lineno, colno, error: error ? error.stack : 'No stack' });
-      var errDiv = document.createElement('div');
-      errDiv.style.cssText = 'position:fixed;top:0;left:0;width:100%;background:#b91c1c;color:white;z-index:999999;padding:20px;font-size:14px;word-wrap:break-word;box-shadow:0 4px 6px rgba(0,0,0,0.3);';
-      errDiv.innerHTML = '<strong>CRITICAL JS ERROR:</strong><br/>' + 
-                         message + '<br/><small>Line: ' + lineno + ' | Source: ' + source + '</small>' +
-                         (error && error.stack ? '<br/><br/><pre style="font-size:10px;overflow:auto;max-height:100px;">' + error.stack + '</pre>' : '');
-      document.body.appendChild(errDiv);
       return false;
     };
     window.addEventListener('unhandledrejection', function (event) {
       window.__DEBUG_ERRORS.push({ type: 'unhandledrejection', reason: event.reason });
-      var errDiv = document.createElement('div');
-      errDiv.style.cssText = 'position:fixed;top:100px;left:0;width:100%;background:#c2410c;color:white;z-index:999998;padding:20px;font-size:14px;word-wrap:break-word;';
-      errDiv.innerHTML = '<strong>PROMISE REJECTION:</strong><br/>' + (event.reason ? (event.reason.message || event.reason) : 'Unknown') +
-                         (event.reason && event.reason.stack ? '<br/><br/><pre style="font-size:10px;overflow:auto;max-height:100px;">' + event.reason.stack + '</pre>' : '');
-      document.body.appendChild(errDiv);
     });
 
     // Fallback if React doesn't mount after 3 seconds
