@@ -1576,7 +1576,7 @@ const App: React.FC = () => {
   }
 
   return (
-    <div className="fixed inset-0 w-full h-full flex flex-col bg-gray-100 overflow-hidden font-sans text-gray-900" style={{ backgroundColor: '#f3f4f6' }}>
+    <div className="min-h-screen w-full flex flex-col bg-gray-100 overflow-hidden font-sans text-gray-900" style={{ backgroundColor: '#f3f4f6' }}>
       
       {/* EXTREME DEBUG OVERLAY */}
       <div style={{ position: 'absolute', top: 0, left: 0, right: 0, backgroundColor: 'black', color: 'lime', padding: '20px', zIndex: 999999, fontSize: '14px', fontFamily: 'monospace', opacity: 0.9 }}>
