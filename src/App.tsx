@@ -1677,16 +1677,7 @@ const App: React.FC = () => {
   return (
     <div className="w-full flex flex-col font-sans text-gray-900 bg-gray-100" style={{ minHeight: windowHeight ? `${windowHeight}px` : '100vh', height: windowHeight ? `${windowHeight}px` : '100vh' }}>
       
-      {/* EXTREME DEBUG OVERLAY */}
-      <div style={{ position: 'fixed', bottom: 0, left: 0, backgroundColor: 'black', color: 'lime', padding: '10px', zIndex: 999999, fontSize: '10px', fontFamily: 'monospace', opacity: 0.9, pointerEvents: 'none' }}>
-        DEBUG STATS:<br/>
-        isLoggedIn: {String(isLoggedIn)}<br/>
-        isLoading: {String(isLoading)}<br/>
-        currentView: {String(currentView)}<br/>
-        role: {String(currentUser?.role)}<br/>
-        name: {String(currentUser?.name)}<br/>
-        window.innerHeight: {typeof window !== 'undefined' ? window.innerHeight : 'SSR'}
-      </div>
+
 
       <Header 
         user={currentUser}
