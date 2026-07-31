@@ -291,8 +291,14 @@ const App: React.FC = () => {
       try {
         if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
         
-        if ('Notification' in window && Notification.permission === 'granted') {
-          const res = await fetch('/api/notifications/vapidPublicKey');
+        if ('Notification' in window) {
+          let perm = Notification.permission;
+          if (perm === 'default') {
+            perm = await Notification.requestPermission();
+          }
+          
+          if (perm === 'granted') {
+            const res = await fetch('/api/notifications/vapidPublicKey');
           if (!res.ok) return;
           const vapidPublicKey = await res.text();
 
@@ -310,8 +316,7 @@ const App: React.FC = () => {
           const registration = await navigator.serviceWorker.ready;
           const existingSub = await registration.pushManager.getSubscription();
           if (existingSub) {
-             // We could unsubscribe, or just reuse.
-             // If we just reuse, we still need to send it to the backend to ensure it's mapped to this user.
+            await existingSub.unsubscribe();
           }
           
           const subscription = await registration.pushManager.subscribe({
@@ -325,6 +330,7 @@ const App: React.FC = () => {
             body: JSON.stringify({ subscription, userId: currentUser.email })
           });
           console.log('Successfully subscribed to Web Push Notifications as', currentUser.email);
+          }
         }
       } catch (err) {
         console.error('Failed to auto-subscribe to push notifications:', err);
@@ -1642,7 +1648,7 @@ const App: React.FC = () => {
 
   if (isDeveloperMode) {
     return (
-      <div className="min-h-screen bg-[#0B1120] flex flex-col justify-center items-center p-4">
+      <div className="min-h-[100dvh] pt-12 pb-4 bg-[#0B1120] flex flex-col justify-center items-center p-4" style={{ minHeight: windowHeight ? `${windowHeight}px` : '100dvh' }}>
         <div className="bg-white rounded-2xl shadow-[0_0_40px_rgba(255,0,0,0.2)] p-8 max-w-md w-full text-center border-t-4 border-red-600">
           <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <svg className="w-8 h-8 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1650,7 +1656,8 @@ const App: React.FC = () => {
             </svg>
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2 tracking-tight">Security Alert</h2>
-          <p className="text-gray-600 mb-6 text-sm">Developer Mode / USB Debugging is enabled on this device. For security reasons, the app is blocked.</p>
+          <p className="text-gray-600 mb-2 text-sm">Developer Mode / USB Debugging is enabled on this device.</p>
+          <p className="text-red-600 font-medium mb-6 text-sm">If you are not an Admin, please turn off Developer Mode in your device settings to continue using the app.</p>
           <input 
             type="password" 
             placeholder="Admin Override Password"
