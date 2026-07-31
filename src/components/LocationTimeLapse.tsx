@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
-import { supabase } from '../supabaseClient';
 import L from 'leaflet';
 
 interface LocationTimeLapseProps {
@@ -18,28 +17,26 @@ const LocationTimeLapse: React.FC<LocationTimeLapseProps> = ({ userEmail, userNa
     useEffect(() => {
         const fetchLocations = async () => {
             setLoading(true);
-            const today = new Date().toISOString().split('T')[0];
-            const { data, error } = await supabase
-                .from('tracker_location_logs')
-                .select('*')
-                .eq('session_id', userEmail) // Assuming session_id or similar holds user reference, we'll check schema. Wait, the schema has id, session_id, latitude, longitude, timestamp, created_at. I will assume session_id is userEmail for now, or we can just fetch where id contains userEmail or something. Wait, usually session_id maps to user_id. Let's filter by timestamp for today.
-                .ilike('timestamp', `${today}%`)
-                .order('timestamp', { ascending: true });
-
-            if (!error && data) {
-                // If session_id doesn't match email, we might need a different query.
-                // Assuming the backend saves it properly.
-                setLocations(data);
-                if (data.length > 0) setCurrentIndex(data.length - 1);
+            try {
+                const response = await fetch('/api/location/timeline?userEmail=' + encodeURIComponent(userEmail));
+                if (response.ok) {
+                    const data = await response.json();
+                    setLocations(data);
+                    if (data.length > 0) setCurrentIndex(data.length - 1);
+                }
+            } catch (err) {
+                console.error('Failed to fetch timeline', err);
             }
             setLoading(false);
         };
 
-        fetchLocations();
-    }, [userEmail]);
+        if (userName) {
+            fetchLocations();
+        }
+    }, [userName]);
 
     useEffect(() => {
-        let interval: NodeJS.Timeout;
+        let interval: any;
         if (isPlaying && locations.length > 0) {
             interval = setInterval(() => {
                 setCurrentIndex(prev => {
@@ -49,56 +46,87 @@ const LocationTimeLapse: React.FC<LocationTimeLapseProps> = ({ userEmail, userNa
                     }
                     return prev + 1;
                 });
-            }, 1000);
+            }, 1000); // 1 second per location
         }
         return () => clearInterval(interval);
-    }, [isPlaying, locations]);
+    }, [isPlaying, locations.length]);
 
-    if (loading) return <div className="p-8 text-center">Loading location history...</div>;
-    if (locations.length === 0) return <div className="p-8 text-center text-gray-500">No location data found for today.</div>;
+    const handlePlayPause = () => {
+        if (currentIndex >= locations.length - 1) {
+            setCurrentIndex(0); // reset if at the end
+        }
+        setIsPlaying(!isPlaying);
+    };
 
-    const path = locations.map(loc => [loc.latitude, loc.longitude] as [number, number]);
+    if (loading) return <div className="p-4 text-center">Loading timeline...</div>;
+    if (locations.length === 0) return <div className="p-4 text-center">No location data found for today.</div>;
+
     const currentLocation = locations[currentIndex];
+    const path = locations.slice(0, currentIndex + 1).map(loc => [loc.latitude, loc.longitude] as [number, number]);
+
+    const markerIcon = new L.Icon({
+        iconUrl: 'https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-2x-blue.png',
+        shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/0.7.7/images/marker-shadow.png',
+        iconSize: [25, 41],
+        iconAnchor: [12, 41],
+        popupAnchor: [1, -34],
+        shadowSize: [41, 41]
+    });
 
     return (
-        <div className="flex flex-col h-full w-full">
-            <div className="p-4 bg-gray-50 border-b flex items-center justify-between">
-                <div>
-                    <h3 className="font-bold text-gray-800">Location Timeline: {userName}</h3>
-                    <p className="text-xs text-gray-500">{new Date(currentLocation.timestamp).toLocaleTimeString()}</p>
+        <div className="flex flex-col h-full bg-white text-gray-800 rounded-lg overflow-hidden">
+            {/* Header / Controls */}
+            <div className="p-4 bg-gray-100 border-b border-gray-200 flex flex-col md:flex-row items-center justify-between gap-4">
+                <div className="flex-1">
+                    <h3 className="font-semibold text-lg">{userName}'s Timeline</h3>
+                    <p className="text-sm text-gray-500">
+                        {new Date(currentLocation.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                    </p>
                 </div>
-                <div className="flex items-center gap-4">
+
+                <div className="flex items-center gap-4 flex-1 w-full max-w-md">
                     <button 
-                        onClick={() => {
-                            if (currentIndex >= locations.length - 1) setCurrentIndex(0);
-                            setIsPlaying(!isPlaying);
-                        }}
-                        className="px-4 py-2 bg-[#004F8F] text-white rounded-lg text-sm font-medium"
+                        onClick={handlePlayPause}
+                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded font-medium transition-colors"
                     >
-                        {isPlaying ? 'Pause' : 'Play Time Lapse'}
+                        {isPlaying ? 'Pause' : 'Play'}
                     </button>
+                    
                     <input 
                         type="range" 
-                        min={0} 
+                        min="0" 
                         max={locations.length - 1} 
                         value={currentIndex} 
                         onChange={(e) => {
-                            setIsPlaying(false);
                             setCurrentIndex(parseInt(e.target.value));
+                            setIsPlaying(false);
                         }}
-                        className="w-48"
+                        className="flex-1 cursor-pointer"
                     />
+                    
+                    <span className="text-sm text-gray-500 min-w-[3rem] text-right">
+                        {currentIndex + 1} / {locations.length}
+                    </span>
                 </div>
             </div>
-            <div className="flex-1 w-full relative">
-                <MapContainer center={[path[0][0], path[0][1]]} zoom={14} style={{ height: '100%', width: '100%' }}>
-                    <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                    <Polyline positions={path.slice(0, currentIndex + 1)} color="#004F8F" weight={4} opacity={0.7} />
-                    <Marker position={[currentLocation.latitude, currentLocation.longitude]}>
+
+            {/* Map */}
+            <div className="flex-1 relative">
+                <MapContainer 
+                    center={[currentLocation.latitude, currentLocation.longitude]} 
+                    zoom={15} 
+                    style={{ height: '100%', width: '100%' }}
+                >
+                    <TileLayer
+                        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                    />
+                    <Polyline positions={path} color="blue" weight={3} opacity={0.6} />
+                    <Marker position={[currentLocation.latitude, currentLocation.longitude]} icon={markerIcon}>
                         <Popup>
-                            <div className="text-center">
-                                <p className="font-bold">{userName}</p>
-                                <p className="text-xs text-gray-500">{new Date(currentLocation.timestamp).toLocaleTimeString()}</p>
+                            <div>
+                                <p className="font-semibold">{userName}</p>
+                                <p className="text-sm">{new Date(currentLocation.timestamp).toLocaleTimeString()}</p>
                             </div>
                         </Popup>
                     </Marker>

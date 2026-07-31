@@ -1484,6 +1484,29 @@ app.post("/api/location/update", async (req, res) => {
   }
 });
 
+app.get("/api/location/timeline", async (req, res) => {
+  try {
+    const { userEmail } = req.query;
+    if (!userEmail) return res.status(400).json({ error: "Missing userEmail" });
+    
+    const { rows: profileRows } = await pool.query("SELECT id FROM profiles WHERE email = $1", [userEmail]);
+    if (profileRows.length === 0) return res.json([]);
+    
+    const userId = profileRows[0].id;
+    const today = new Date().toISOString().split("T")[0];
+
+    const { rows: logs } = await pool.query(
+      "SELECT l.latitude as lat, l.longitude as lng, l.timestamp FROM tracker_location_logs l JOIN tracker_sessions s ON l.session_id = s.id WHERE s.user_id = $1 AND date(s.created_at) = $2 ORDER BY l.timestamp ASC",
+      [userId, today]
+    );
+
+    res.json(logs);
+  } catch (err) {
+    console.error("Timeline error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 app.get("/api/location/fleet", async (req, res) => {
   try {
     // Get the latest location for all active sessions
