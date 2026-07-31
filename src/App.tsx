@@ -10,6 +10,7 @@ import LoginScreen from './components/LoginScreen';
 import AccountView from './components/AccountView';
 import GenericView, { FieldSchema } from './components/GenericView';
 import FaceAttendance from './components/FaceAttendance';
+import OfflineFallback from './components/OfflineFallback';
 
 const employeeSchema: FieldSchema[] = [{ name: 'name', label: 'Name', type: 'text' }, { name: 'email', label: 'Email', type: 'text' }, { name: 'role', label: 'Select', type: 'select', options: ['Admin', 'User'] }];
 const teamSchema: FieldSchema[] = [{ name: 'name', label: 'Team Name', type: 'text' }];
@@ -1148,7 +1149,7 @@ const App: React.FC = () => {
         const todayStr = new Date().toISOString().split('T')[0];
         const activeSession = finalAtt.find((s: any) => s.user_id === currentUser.email && s.date === todayStr && s.check_out_time === null);
         if (activeSession && typeof window !== 'undefined' && (window as any).AndroidApp) {
-          const officeLoc = finalLoc ? finalLoc.find((l: any) => l.name === currentUser.office_location) : null;
+          const officeLoc = loc ? loc.find((l: any) => l.name === currentUser.office_location) : null;
           if ((window as any).AndroidApp.startTrackingWithGeofence && officeLoc) {
             (window as any).AndroidApp.startTrackingWithGeofence(currentUser.email, officeLoc.lat, officeLoc.lng, officeLoc.radius || 500);
           } else {

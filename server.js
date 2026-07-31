@@ -1382,8 +1382,67 @@ app.post("/api/kiosk-verify-location", async (req, res) => {
   }
 });
 
-// Generic Database Query Endpoint (PostgreSQL Mock of PostgREST)
 // Live Tracking Internal Endpoints
+
+app.post("/api/attendance/sync-locations", async (req, res) => {
+  try {
+    const { locations } = req.body;
+    if (!locations || !Array.isArray(locations) || locations.length === 0) {
+      return res.status(400).json({ error: "No locations provided" });
+    }
+
+    const today = new Date().toISOString().split("T")[0];
+    const sessionCache = {}; // Cache sessions by user_id
+
+    for (const loc of locations) {
+      const email = loc.userId;
+      if (!email) continue;
+      
+      let actual_user_id = sessionCache[email]?.actual_user_id;
+      if (!actual_user_id) {
+        const { rows: profileRows } = await pool.query("SELECT id FROM profiles WHERE email = $1", [email]);
+        if (profileRows.length > 0) {
+          actual_user_id = profileRows[0].id;
+        } else {
+          continue; // Skip if user not found
+        }
+      }
+
+      let session = sessionCache[email]?.session;
+      if (!session) {
+        let sessionResult = await pool.query(
+          "SELECT * FROM tracker_sessions WHERE user_id = $1 AND date(created_at) = $2 AND status = 'Active'",
+          [actual_user_id, today]
+        );
+        session = sessionResult.rows[0];
+        
+        if (!session) {
+          const sessionId = "ts_" + Date.now();
+          await pool.query(
+            "INSERT INTO tracker_sessions (id, user_id, status, created_at) VALUES ($1, $2, 'Active', datetime('now'))",
+            [sessionId, actual_user_id]
+          );
+          session = { id: sessionId };
+        }
+        
+        sessionCache[email] = { actual_user_id, session };
+      }
+
+      const logId = "log_" + Date.now() + Math.floor(Math.random() * 100000);
+      const timestamp = loc.timestamp ? new Date(loc.timestamp).toISOString().replace('T', ' ').replace('Z', '') : new Date().toISOString().replace('T', ' ').replace('Z', '');
+      
+      await pool.query(
+        "INSERT INTO tracker_location_logs (id, session_id, latitude, longitude, accuracy, timestamp, created_at) VALUES ($1, $2, $3, $4, $5, $6, datetime('now'))",
+        [logId, session.id, loc.lat, loc.lng, 0, timestamp]
+      );
+    }
+    
+    res.json({ success: true, syncedCount: locations.length });
+  } catch (err) {
+    console.error("Bulk sync error:", err);
+    res.status(500).json({ error: err.message });
+  }
+});
 app.post("/api/location/update", async (req, res) => {
   try {
     const { user_id, latitude, longitude, accuracy } = req.body;

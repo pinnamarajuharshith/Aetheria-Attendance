@@ -34,8 +34,6 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
       .catch(console.error);
   }, []);
 
-  const notifiedIdsRef = React.useRef<Set<string>>(new Set());
-
   useEffect(() => {
     if (!user) return;
     const fetchNotifications = async () => {
@@ -61,9 +59,17 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
 
           // Trigger native Chrome Desktop Notification for new unread notifications
           if ('Notification' in window && Notification.permission === 'granted') {
+            const shownIdsStr = localStorage.getItem('shown_notifications') || '[]';
+            let shownIds: string[] = [];
+            try { shownIds = JSON.parse(shownIdsStr); } catch (e) {}
+
+            let isUpdated = false;
+
             relevant.forEach((n: any) => {
-              if (!n.is_read && !notifiedIdsRef.current.has(n.id)) {
-                notifiedIdsRef.current.add(n.id);
+              if (!n.is_read && !shownIds.includes(n.id)) {
+                shownIds.push(n.id);
+                isUpdated = true;
+
                 // Only trigger if created within the last 5 minutes
                 const createdTime = new Date(n.created_at).getTime();
                 if (Date.now() - createdTime < 5 * 60 * 1000) {
@@ -85,6 +91,12 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
                 }
               }
             });
+
+            if (isUpdated) {
+                // Keep only the last 100 to avoid localStorage bloat
+                if (shownIds.length > 100) shownIds = shownIds.slice(shownIds.length - 100);
+                localStorage.setItem('shown_notifications', JSON.stringify(shownIds));
+            }
           }
         }
       } catch (err) {
