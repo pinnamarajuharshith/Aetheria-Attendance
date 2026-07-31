@@ -44,7 +44,7 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
           .order('created_at', { ascending: false })
           .limit(20);
         
-        if (data && !error) {
+        if (data && !error && Array.isArray(data)) {
           const limitedData = data.slice(0, 20); // Fallback in case mock limits fail
           const relevant = limitedData.filter((n: any) => 
             n.user_id === user.email || 
@@ -77,7 +77,7 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
                   try {
                     new Notification(n.title || 'Aetheria OS Alert', {
                       body: n.message || 'You have a new system update.',
-                      icon: '/vite.svg',
+                      icon: '/pwa-192x192.png',
                       tag: n.id,
                       requireInteraction: false
                     });

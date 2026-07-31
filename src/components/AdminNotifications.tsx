@@ -18,7 +18,7 @@ const AdminNotifications: React.FC = () => {
                 if (type === 'in-app' && 'Notification' in window && Notification.permission === 'granted') {
                     new Notification('Aetheria System Notification', {
                         body: message || 'In-App & Desktop Alert test successful!',
-                        icon: '/vite.svg'
+                        icon: '/pwa-192x192.png'
                     });
                 }
             } else {
@@ -42,7 +42,7 @@ const AdminNotifications: React.FC = () => {
                     if (registration) {
                         registration.showNotification('Chrome Desktop Alert', {
                             body: message || 'This is a native Chrome Desktop notification test.',
-                            icon: '/vite.svg',
+                            icon: '/pwa-192x192.png',
                             vibrate: [200, 100, 200]
                         });
                         setStatus('Chrome Notification Sent via Service Worker!');
@@ -52,7 +52,7 @@ const AdminNotifications: React.FC = () => {
                 }).catch(() => {
                     const notification = new Notification('Chrome Desktop Alert', {
                         body: message || 'This is a native Chrome Desktop notification test.',
-                        icon: '/vite.svg'
+                        icon: '/pwa-192x192.png'
                     });
                     notification.onclick = () => window.focus();
                     setStatus('Success: Triggered native Chrome Desktop Notification!');
@@ -60,7 +60,7 @@ const AdminNotifications: React.FC = () => {
             } catch (err) {
                 const notification = new Notification('Chrome Desktop Alert', {
                     body: message || 'This is a native Chrome Desktop notification test.',
-                    icon: '/vite.svg'
+                    icon: '/pwa-192x192.png'
                 });
                 notification.onclick = () => window.focus();
                 setStatus('Success: Triggered native Chrome Desktop Notification!');

@@ -429,7 +429,7 @@ const App: React.FC = () => {
             try {
               new Notification(newMsg.title || 'New Announcement', {
                 body: newMsg.message || 'Check the dashboard for details.',
-                icon: '/vite.svg'
+                icon: '/pwa-192x192.png'
               });
             } catch (e) {
               console.error('Native notification failed:', e);
