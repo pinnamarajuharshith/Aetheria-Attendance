@@ -38,14 +38,15 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
     if (!user) return;
     const fetchNotifications = async () => {
       try {
-        const { data } = await supabase
+        const { data, error } = await supabase
           .from('notifications')
           .select('*')
           .order('created_at', { ascending: false })
           .limit(20);
         
-        if (data) {
-          const relevant = data.filter((n: any) => 
+        if (data && !error) {
+          const limitedData = data.slice(0, 20); // Fallback in case mock limits fail
+          const relevant = limitedData.filter((n: any) => 
             n.user_id === user.email || 
             n.user_id === 'all' || 
             n.user_id === 'admin' || 

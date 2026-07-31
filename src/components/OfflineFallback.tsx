@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 
-const OfflineFallback: React.FC = () => {
+interface OfflineFallbackProps {
+    onRetry?: () => void;
+}
+
+const OfflineFallback: React.FC<OfflineFallbackProps> = ({ onRetry }) => {
     const [isOffline, setIsOffline] = useState(!navigator.onLine);
 
     useEffect(() => {
@@ -30,7 +34,7 @@ const OfflineFallback: React.FC = () => {
                 It seems you've lost your internet connection. Aetheria requires an active connection to sync data. We'll automatically reconnect you when your network returns.
             </p>
             <button 
-                onClick={() => window.location.reload()}
+                onClick={onRetry || (() => window.location.reload())}
                 className="bg-[#004F8F] hover:bg-[#003B6B] text-white px-8 py-3 rounded-xl font-medium transition-colors shadow-sm"
             >
                 Try Reconnecting
