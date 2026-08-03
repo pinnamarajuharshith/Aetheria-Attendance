@@ -88,4 +88,7 @@ dependencies {
   // Location and Coroutines
   implementation("com.google.android.gms:play-services-location:21.2.0")
   implementation(libs.kotlinx.coroutines.android)
+  
+  // WorkManager
+  implementation("androidx.work:work-runtime-ktx:2.9.0")
 }

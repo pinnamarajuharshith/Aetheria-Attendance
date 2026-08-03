@@ -59,6 +59,7 @@ import AssetManager from './components/AssetManager';
 import TeamCalendar from './components/TeamCalendar';
 import EmployeeDirectory from './components/EmployeeDirectory';
 import PerformanceReview from './components/PerformanceReview';
+import AttendanceExceptionsReview from './components/AttendanceExceptionsReview';
 import Recruitment from './components/Recruitment';
 import Onboarding from './components/Onboarding';
 import LMS from './components/LMS';
@@ -207,8 +208,49 @@ const App: React.FC = () => {
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
 
   useEffect(() => {
-    const handleOnline = () => setIsOffline(false);
+    const handleOnline = async () => {
+      setIsOffline(false);
+      
+      // Process offline queue
+      const queue = localStorage.getItem('offlineQueue');
+      if (queue) {
+        try {
+          const items = JSON.parse(queue);
+          if (items.length > 0) {
+            addNotification(`Syncing ${items.length} offline actions...`, 'info');
+            for (const item of items) {
+              if (item.type === 'check_in') {
+                await supabase.from('attendance_sessions').insert([item.payload]);
+                
+                // Alert admin if the offline check-in contained a violation (e.g., out of bounds, mock location)
+                if (item.payload.status === 'Half Day' || item.payload.status === 'Pending Approval') {
+                  await sendNotification('admin@test.com', '🚨 Offline Violation Synced', `Employee ${item.payload.name || item.payload.user_id} synced an offline check-in with a violation: ${item.payload.notes}`, 'error');
+                  await sendNotification('hr@test.com', '🚨 Offline Violation Synced', `Employee ${item.payload.name || item.payload.user_id} synced an offline check-in with a violation: ${item.payload.notes}`, 'error');
+                } else {
+                  await sendNotification('admin@test.com', 'Offline Check-in Synced', `Employee ${item.payload.name || item.payload.user_id} successfully synced an offline check-in.`, 'info');
+                }
+              } else if (item.type === 'check_out') {
+                const { data } = await supabase.from('attendance_sessions')
+                  .select('id, status, check_in_time')
+                  .eq('user_id', item.payload.user_id)
+                  .eq('date', item.payload.date)
+                  .order('created_at', { ascending: false }).limit(1);
+                  
+                if (data && data[0]) {
+                  await supabase.from('attendance_sessions').update(item.payload.update).eq('id', data[0].id);
+                }
+              }
+            }
+            localStorage.removeItem('offlineQueue');
+            addNotification('Offline sync complete!', 'success');
+          }
+        } catch (e) {
+          console.error("Failed to sync offline queue:", e);
+        }
+      }
+    };
     const handleOffline = () => setIsOffline(true);
+
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
     return () => {
@@ -995,7 +1037,7 @@ const App: React.FC = () => {
   const [tasks, setTasks] = useState<any[]>([]);
   const [leaves, setLeaves] = useState<any[]>([]);
   const [locations, setLocations] = useState<any[]>([]);
-  const [roles, setRoles] = useState<string[]>([]);
+  const [roles, setRoles] = useState<string[]>(['Super Admin', 'Master Admin', 'Company Admin', 'Admin', 'HR', 'Manager', 'Employee']);
   const [teams, setTeams] = useState<string[]>([]);
   const [shifts, setShifts] = useState<any[]>([]);
   const [integrations, setIntegrations] = useState<any[]>([]);
@@ -1224,7 +1266,7 @@ const App: React.FC = () => {
     }
 
     if (tm) setTeams(tm.map((t: any) => t.name));
-    if (r) setRoles(r.map((role: any) => role.name));
+    if (r) { const custom = r.map((role: any) => role.name); setRoles([...new Set(['Super Admin', 'Master Admin', 'Company Admin', 'Admin', 'HR', 'Manager', 'Employee', ...custom])]); }
     if (loc) setLocations(loc);
     if (s) setShifts(s);
     if (i) setIntegrations(i);
@@ -1277,6 +1319,14 @@ const App: React.FC = () => {
       return;
     }
 
+    if (!navigator.onLine) {
+      const queue = JSON.parse(localStorage.getItem('offlineQueue') || '[]');
+      queue.push({ type: 'check_in', payload: newSession });
+      localStorage.setItem('offlineQueue', JSON.stringify(queue));
+      addNotification('Offline: Check-in saved and will sync later', 'info');
+      return;
+    }
+
     const { error } = await supabase.from('attendance_sessions').insert([newSession]);
 
     if (error) {
@@ -1304,6 +1354,29 @@ const App: React.FC = () => {
 
   const handleCheckOut = async (location: { lat: number; lng: number; label: string }) => {
     const today = new Date().toISOString().split('T')[0];
+
+    if (!navigator.onLine) {
+      const queue = JSON.parse(localStorage.getItem('offlineQueue') || '[]');
+      queue.push({
+        type: 'check_out',
+        payload: {
+          user_id: currentUser.email,
+          date: today,
+          update: {
+            check_out_time: new Date().toLocaleTimeString(),
+            check_out_location: location.label 
+          }
+        }
+      });
+      localStorage.setItem('offlineQueue', JSON.stringify(queue));
+      addNotification('Offline: Check-out saved and will sync later', 'info');
+      
+      if (typeof window !== 'undefined' && (window as any).AndroidApp) {
+          (window as any).AndroidApp.stopTracking();
+      }
+      return;
+    }
+
     const { data: sessions } = await supabase
       .from('attendance_sessions')
       .select('*')
@@ -1426,7 +1499,7 @@ const App: React.FC = () => {
       case 'Polls':
         return <Polls currentUser={currentUser} />;
       case 'Admin Notifications':
-        return <AdminNotifications />;
+        return <AdminNotifications currentUser={currentUser} />;
       case 'Virtual Machine':
         return <VirtualMachine />;
 
@@ -1579,7 +1652,9 @@ const App: React.FC = () => {
         return <Onboarding currentUser={currentUser} employees={employees} />;
       case 'Recruitment':
         return <Recruitment currentUser={currentUser} />;
-      case 'Performance':
+      case 'Violations':
+          return <AttendanceExceptionsReview currentUser={currentUser} attendanceSessions={attendanceSessions} employees={employees} shifts={[]} />;
+        case 'Performance':
         return <PerformanceReview currentUser={currentUser} employees={employees} />;
       case 'Directory':
         return <EmployeeDirectory currentUser={currentUser} roles={roles} />;
@@ -1615,9 +1690,7 @@ const App: React.FC = () => {
     }
   };
 
-  if (isOffline) {
-    return <OfflineFallback onRetry={() => window.location.reload()} />;
-  }
+  // Offline fallback is now rendered inside the main app layout as a toast overlay
 
   if (typeof window !== 'undefined' && window.location.pathname.startsWith('/qr-register')) {
     return <VisitorCheckIn onNotify={addNotification} />;

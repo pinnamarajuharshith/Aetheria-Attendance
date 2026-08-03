@@ -73,30 +73,15 @@ const VideoCall: React.FC<VideoCallProps> = ({ roomName, userName, onEndCall, cu
                     </div>
                 )}
                 <JitsiMeeting
-                    domain="meet.ffmuc.net"
+                    domain="meet.jit.si"
                     roomName={roomName}
                     configOverwrite={{
                         startWithAudioMuted: false,
                         startWithVideoMuted: voiceOnly,
-                        disableThirdPartyRequests: true,
                         prejoinPageEnabled: false,
                         requireDisplayName: true,
                         hideConferenceTimer: false,
-                        // Enable "Lobby Mode" bypass if possible on public servers (usually requires room ownership)
-                        // But for public meet.jit.si, anyone is moderator if they joined first.
-                        // We will add 'waitForModerator: false' just in case it's respected.
                         waitForModerator: false,
-                    }}
-                    interfaceConfigOverwrite={{
-                        SHOW_JITSI_WATERMARK: false,
-                        TOOLBAR_BUTTONS: [
-                            'microphone', 'camera', 'closedcaptions', 'desktop', 'fullscreen',
-                            'fodeviceselection', 'hangup', 'profile', 'chat', 'recording',
-                            'livestreaming', 'etherpad', 'sharedvideo', 'settings', 'raisehand',
-                            'videoquality', 'filmstrip', 'invite', 'feedback', 'stats', 'shortcuts',
-                            'tileview', 'videobackgroundblur', 'download', 'help', 'mute-everyone',
-                            'security'
-                        ]
                     }}
                     userInfo={{
                         displayName: userName,
@@ -104,7 +89,6 @@ const VideoCall: React.FC<VideoCallProps> = ({ roomName, userName, onEndCall, cu
                     }}
                     onApiReady={(externalApi) => {
                         setLoading(false);
-                        // Listen for toggle updates if needed
                     }}
                     getIFrameRef={(iframeRef) => { iframeRef.style.height = '100%'; }}
                 />

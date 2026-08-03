@@ -1,1 +1,0 @@
-const { Client } = require('pg'); const c = new Client({connectionString: 'postgresql://postgres:harshith@localhost:5432/postgres'}); c.connect().then(()=>c.query('SELECT data_type FROM information_schema.columns WHERE table_name = \'profiles\' AND column_name = \'face_descriptor\'').then(r => {console.log(r.rows); c.end()}))

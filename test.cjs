@@ -1,1 +1,0 @@
-const db = new (require('sqlite3').verbose().Database)(process.env.APPDATA + '/Aetheria/aetheria.db'); db.all('SELECT * FROM messages', (err, rows) => { console.log(rows); });

@@ -1,0 +1,12 @@
+import { NodeSSH } from 'node-ssh';
+const ssh = new NodeSSH();
+async function run() {
+  await ssh.connect({host:'192.168.29.70',username:'harshithvarma',password:'harshith@2010'});
+  const r = await ssh.execCommand('sqlite3 /home/harshithvarma/aetheria_app/database.sqlite ".schema attendance_sessions"');
+  console.log('SCHEMA ATT:', r.stdout);
+  
+  const r2 = await ssh.execCommand('sqlite3 /home/harshithvarma/aetheria_app/database.sqlite ".schema push_subscriptions"');
+  console.log('SCHEMA PUSH:', r2.stdout);
+  ssh.dispose();
+}
+run();

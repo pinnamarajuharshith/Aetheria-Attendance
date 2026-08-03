@@ -19,7 +19,7 @@ const FaceAttendance: React.FC<FaceAttendanceProps> = ({ userId, user, locations
   const [isModelLoaded, setIsModelLoaded] = useState(false);
   const [detectionStatus, setDetectionStatus] = useState<'idle' | 'scanning' | 'success' | 'failed'>('idle');
   const [detectedName, setDetectedName] = useState<string>('');
-  const [attendanceState, setAttendanceState] = useState<'checked_in' | 'checked_out' | 'on_break' | 'none' | 'holiday'>('none');
+  const [attendanceState, setAttendanceState] = useState<'checked_in' | 'checked_out' | 'on_break' | 'none' | 'holiday' | 'pending_approval'>('none');
   const [debugInfo, setDebugInfo] = useState<string>('');
   const [holidayReason, setHolidayReason] = useState<string>('');
   const [userShift, setUserShift] = useState<any>(null);
@@ -98,6 +98,7 @@ const FaceAttendance: React.FC<FaceAttendanceProps> = ({ userId, user, locations
         if (data && data.length > 0) {
           const session = data[0];
           if (session.check_out_time) setAttendanceState('checked_out');
+          else if (session.status === 'Pending Approval') setAttendanceState('pending_approval');
           else if (session.break_start_time && !session.break_end_time) setAttendanceState('on_break');
           else setAttendanceState('checked_in');
         } else {
@@ -363,8 +364,8 @@ const FaceAttendance: React.FC<FaceAttendanceProps> = ({ userId, user, locations
             const { location, office, allowedRadius, isMockLocation } = outOfBoundsData;
             const locationWithReason = { ...location, reason: outOfBoundsReason };
             onCheckIn(locationWithReason, office.lat, office.lng, allowedRadius, isMockLocation);
-            setAttendanceState('checked_in');
-            setDetectionStatus('success');
+            setAttendanceState('pending_approval');
+            setDetectionStatus('idle'); // Skip the green checkmark success screen, go straight to pending UI
             setOutOfBoundsData(null);
         }
     };
@@ -408,6 +409,7 @@ const FaceAttendance: React.FC<FaceAttendanceProps> = ({ userId, user, locations
                       <p className="text-gray-500 dark:text-gray-400 text-sm sm:text-base">
                           {attendanceState === 'holiday' ? holidayReason :
                               attendanceState === 'checked_out' ? "You have completed your attendance for today." :
+                              attendanceState === 'pending_approval' ? "Your check-in is pending admin approval." :
                               attendanceState === 'on_break' ? "You are currently on a break. Tracking paused." :
                               attendanceState === 'checked_in' ? "Scan to Check Out" : "Scan to Check In"}
                       </p>
@@ -498,6 +500,17 @@ const FaceAttendance: React.FC<FaceAttendanceProps> = ({ userId, user, locations
                                     Check In Anyway (Test/Overtime)
                                 </button>
                             </div>
+                      ) : attendanceState === 'pending_approval' ? (
+                          <div className="bg-orange-50 dark:bg-orange-900/30 border border-orange-200 dark:border-orange-800 text-orange-700 dark:text-orange-300 px-6 py-6 rounded-2xl text-center shadow-sm flex flex-col items-center">
+                              <p className="font-bold text-xl mb-2">⏳ Pending Admin Approval</p>
+                              <p className="opacity-90 mb-4 text-sm">Your check-in from outside the standard location has been recorded and sent to your manager for review. You will be notified once approved.</p>
+                              <button
+                                  onClick={() => setAttendanceState('none')}
+                                  className="px-6 py-2 bg-orange-200 dark:bg-orange-800 text-orange-900 dark:text-orange-100 rounded-xl hover:bg-orange-300 dark:hover:bg-orange-700 transition-colors text-sm font-semibold shadow-sm"
+                              >
+                                  Go Back
+                              </button>
+                          </div>
                       ) : attendanceState === 'checked_out' ? (
                           <div className="bg-blue-50 dark:bg-blue-900/30 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 px-6 py-4 rounded-2xl text-center shadow-sm">
                             <p className="font-bold text-xl mb-1">Attendance Complete</p>

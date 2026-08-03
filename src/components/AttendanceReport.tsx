@@ -171,7 +171,16 @@ const AttendanceReport: React.FC<AttendanceReportProps> = ({ sessions, users, te
                                         <td className="p-4 text-right">
                                             {session.check_in_location && (
                                                 <button
-                                                    onClick={() => setSelectedLocation(session.check_in_location!)}
+                                                    onClick={() => {
+                                                        try {
+                                                            const parsed = typeof session.check_in_location === 'string' 
+                                                                ? JSON.parse(session.check_in_location) 
+                                                                : session.check_in_location;
+                                                            setSelectedLocation(parsed);
+                                                        } catch (e) {
+                                                            console.error('Failed to parse location', e);
+                                                        }
+                                                    }}
                                                     className="text-blue-600 hover:underline text-sm inline-flex items-center gap-1"
                                                 >
                                                     View Map

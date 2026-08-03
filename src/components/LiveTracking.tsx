@@ -2,6 +2,7 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Circle } from 'react-leaflet';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
+import LocationTimeLapse from './LocationTimeLapse';
 
 // Fix for default marker icon in React Leaflet
 delete (L.Icon.Default.prototype as any)._getIconUrl;
@@ -44,6 +45,8 @@ const LiveTracking: React.FC<LiveTrackingProps> = ({ onBack, userRole, currentUs
   const [status, setStatus] = useState<string>('Locating...');
   const [insideGeofence, setInsideGeofence] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<'my' | 'fleet'>('my');
+  const [selectedUser, setSelectedUser] = useState<string>('all');
+  const [showTimeline, setShowTimeline] = useState(false);
 
   const [fleetData, setFleetData] = useState<any[]>([]);
   const currentUser = propsCurrentUser || JSON.parse(localStorage.getItem('currentUser') || 'null');
@@ -136,7 +139,16 @@ const LiveTracking: React.FC<LiveTrackingProps> = ({ onBack, userRole, currentUs
       if (!response.ok) throw new Error('Failed to connect to internal location server');
       
       const fleet = await response.json();
-      setFleetData(fleet);
+      
+      // Deduplicate by taking the most recent location for each user
+      const sortedFleet = fleet.sort((a: any, b: any) => {
+        const timeA = a.serverTime ? new Date(a.serverTime).getTime() : 0;
+        const timeB = b.serverTime ? new Date(b.serverTime).getTime() : 0;
+        return timeB - timeA;
+      });
+      const uniqueFleet = Array.from(new Map(sortedFleet.map((v: any) => [v.deviceName, v])).values());
+      
+      setFleetData(uniqueFleet);
       setLastUpdate(new Date());
     } catch (err: any) {
       console.error(err);
@@ -244,6 +256,19 @@ const LiveTracking: React.FC<LiveTrackingProps> = ({ onBack, userRole, currentUs
               </button>
             )}
           </div>
+          
+          {viewMode === 'fleet' && fleetData.length > 0 && (
+            <select
+              value={selectedUser}
+              onChange={(e) => setSelectedUser(e.target.value)}
+              className="ml-2 px-3 py-1.5 border border-gray-200 rounded-md text-sm text-gray-700 focus:ring-brand-primary focus:border-brand-primary outline-none"
+            >
+              <option value="all">All Employees</option>
+              {Array.from(new Set(fleetData.map(v => v.deviceName))).sort().map(name => (
+                <option key={name as string} value={name as string}>{name as string}</option>
+              ))}
+            </select>
+          )}
 
           {viewMode === 'my' && (
             <button
@@ -252,6 +277,16 @@ const LiveTracking: React.FC<LiveTrackingProps> = ({ onBack, userRole, currentUs
               title="Refresh Location"
             >
               <RefreshIcon className="w-5 h-5" />
+            </button>
+          )}
+
+          
+          {viewMode === 'fleet' && selectedUser !== 'all' && (
+             <button
+              onClick={() => setShowTimeline(true)}
+              className="px-3 py-1.5 bg-brand-primary text-white text-sm rounded-lg hover:bg-brand-primary/90 transition-colors shadow"
+            >
+              View Timeline
             </button>
           )}
 
@@ -270,6 +305,20 @@ const LiveTracking: React.FC<LiveTrackingProps> = ({ onBack, userRole, currentUs
       </div>
 
       <div className="flex-1 rounded-xl overflow-hidden relative z-0">
+
+      {showTimeline && selectedUser !== 'all' && (
+        <div className="absolute inset-0 z-[1000] bg-white rounded-xl shadow-xl overflow-hidden flex flex-col">
+            <div className="flex justify-between items-center p-3 bg-gray-50 border-b">
+                <h3 className="font-bold text-gray-800">Timeline: {selectedUser}</h3>
+                <button onClick={() => setShowTimeline(false)} className="text-gray-500 hover:text-red-500 font-bold p-2">? Close</button>
+            </div>
+            <div className="flex-1 w-full relative">
+                <LocationTimeLapse userEmail={selectedUser} userName={selectedUser} />
+            </div>
+        </div>
+      )}
+
+
         {/* Map Component */}
         {typeof window !== 'undefined' && (
           <MapContainer
@@ -327,7 +376,17 @@ const LiveTracking: React.FC<LiveTrackingProps> = ({ onBack, userRole, currentUs
               )}
 
               {/* Fleet Markers & Global Geofence */}
-              {viewMode === 'fleet' && (
+              
+          {viewMode === 'fleet' && selectedUser !== 'all' && (
+             <button
+              onClick={() => setShowTimeline(true)}
+              className="px-3 py-1.5 bg-brand-primary text-white text-sm rounded-lg hover:bg-brand-primary/90 transition-colors shadow"
+            >
+              View Timeline
+            </button>
+          )}
+
+          {viewMode === 'fleet' && (
                 <>
                   {locations && locations.length > 0 ? (
                     locations.map((loc: any, idx: number) => (
@@ -345,14 +404,16 @@ const LiveTracking: React.FC<LiveTrackingProps> = ({ onBack, userRole, currentUs
                       pathOptions={{ color: 'blue', fillColor: 'blue', fillOpacity: 0.1, dashArray: '5, 10' }}
                     />
                   )}
-                {fleetData.map((vehicle: any) => (
+                {fleetData
+                  .filter((vehicle: any) => selectedUser === 'all' || vehicle.deviceName === selectedUser)
+                  .map((vehicle: any) => (
                   <Marker key={vehicle.id} position={[vehicle.latitude, vehicle.longitude]}>
                     <Popup>
                       <div className="min-w-[150px]">
                         <p className="font-bold text-gray-800">{vehicle.user_id || vehicle.deviceName}</p>
                         <div className="text-xs text-gray-500 mt-1 space-y-1">
                           <p>Location: {vehicle.latitude.toFixed(4)}, {vehicle.longitude.toFixed(4)}</p>
-                          <p>Last Update: {vehicle.last_updated ? new Date(vehicle.last_updated).toLocaleString() : vehicle.timestamp ? new Date(vehicle.timestamp).toLocaleString() : 'N/A'}</p>
+                          <p>Last Update: {vehicle.serverTime ? new Date(vehicle.serverTime).toLocaleString() : vehicle.last_updated ? new Date(vehicle.last_updated).toLocaleString() : vehicle.timestamp ? new Date(vehicle.timestamp).toLocaleString() : 'N/A'}</p>
                         </div>
                       </div>
                     </Popup>

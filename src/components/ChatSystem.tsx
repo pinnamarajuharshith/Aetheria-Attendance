@@ -18,10 +18,9 @@ interface ChatSystemProps {
     users: UserProfile[];
 }
 
-// Generate a deterministic room name for two users
 const getRoomName = (user1: string, user2: string) => {
     const sorted = [user1, user2].sort();
-    return `jio_attendance_call_${sorted[0].replace(/[^a-zA-Z0-9]/g, '')}_${sorted[1].replace(/[^a-zA-Z0-9]/g, '')}`;
+    return `aetheria_presence_call_${sorted[0].replace(/[^a-zA-Z0-9]/g, '')}_${sorted[1].replace(/[^a-zA-Z0-9]/g, '')}`;
 };
 
 const ChatSystem: React.FC<ChatSystemProps> = ({ currentUser, users }) => {
@@ -324,9 +323,18 @@ const ChatSystem: React.FC<ChatSystemProps> = ({ currentUser, users }) => {
                             </div>
                             <div className="flex gap-2">
                                 <button
-                                    onClick={() => {
+                                    onClick={async () => {
                                         setIsCalling('audio');
-                                        sendMessage(`📞 I'm calling you on Audio. Please join using this link: [File: Join Audio Call](https://meet.ffmuc.net/${getRoomName(currentUser.email, selectedUser.email)})`);
+                                        // Send notification to the employee being called (Mobile App & Chrome)
+                                        await sendNotification(selectedUser.email, 'Incoming Audio Call', `${currentUser.name} is calling you! Open Chat to join.`, 'info');
+                                        
+                                        // Send notification to admin (Chrome)
+                                        await sendNotification('admin@test.com', 'Call Started', `${currentUser.name} initiated an audio call with ${selectedUser.name}`, 'info');
+                                        
+                                        // Common/Global alert mechanism (to HR/Admins)
+                                        await sendNotification('hr@test.com', 'Call Started', `${currentUser.name} initiated an audio call with ${selectedUser.name}`, 'info');
+                                        
+                                        sendMessage(`📞 I'm calling you on Audio. Please join using this link: [File: Join Audio Call](https://meet.jit.si/${getRoomName(currentUser.email, selectedUser.email)})`);
                                     }}
                                     className="p-2 bg-purple-100 text-purple-600 rounded-full hover:bg-purple-200 transition-colors"
                                     title="Start Audio Call"
@@ -338,7 +346,7 @@ const ChatSystem: React.FC<ChatSystemProps> = ({ currentUser, users }) => {
                                 <button
                                     onClick={() => {
                                         setIsCalling('video');
-                                        sendMessage(`📹 I'm calling you on Video. Please join using this link: [File: Join Video Call](https://meet.ffmuc.net/${getRoomName(currentUser.email, selectedUser.email)})`);
+                                        sendMessage(`📹 I'm calling you on Video. Please join using this link: [File: Join Video Call](https://meet.jit.si/${getRoomName(currentUser.email, selectedUser.email)})`);
                                     }}
                                     className="p-2 bg-blue-100 text-blue-600 rounded-full hover:bg-blue-200 transition-colors"
                                     title="Start Video Call"

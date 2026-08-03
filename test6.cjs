@@ -1,1 +1,0 @@
-const { Client } = require('pg'); const c = new Client({connectionString: 'postgresql://postgres:harshith@localhost:5432/postgres'}); c.connect().then(()=>c.query('SELECT table_name FROM information_schema.tables WHERE table_schema=\'public\'').then(r => {console.log(r.rows); c.end()}))

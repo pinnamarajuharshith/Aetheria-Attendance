@@ -28,14 +28,28 @@ const __dirname = path.dirname(__filename);
 // Configure Web Push VAPID keys (In production, these should be environment variables)
 const vapidKeys = {
   publicKey:
-    "BAd75v8YPKLC8MXND7nh_Hu7hvMEYZVatxBl2D5VYfc1p31De-EgfT5hi7pTLsKvgFkjfIipf22dCdKbv9J9HUw",
-  privateKey: "bxOX7f3PhLnIgNzlicxbucgLy6kRcK9ke1A0l5Wboj0",
+    "BEZZDyAx0028hnax8eDK97surwjMdSHfVneyBnCMf8peUeCHiNIZuKAO56sRxT59LaNobly_TN_nu3arFVzuKg0",
+  privateKey: "XPgw2Tu_5XMbslf3bko1zLooNoeP73uDCPMjJpQCXP4",
 };
 webpush.setVapidDetails(
   "mailto:admin@aetheria.local",
   vapidKeys.publicKey,
   vapidKeys.privateKey,
 );
+
+const sendWebPush = async (subscription, payload) => {
+  try {
+    await webpush.sendNotification(subscription, payload);
+  } catch (err) {
+    if (err.statusCode === 410 || err.statusCode === 404 || (err.message && err.message.includes('p256dh'))) {
+      console.warn('Subscription invalid or expired. Removing from database.', subscription.endpoint);
+      await pool.query('DELETE FROM push_subscriptions WHERE endpoint = $1', [subscription.endpoint]);
+    } else {
+      console.error('Push failed:', err);
+    }
+  }
+};
+
 import canvas from "canvas";
 import * as faceapi from "face-api.js";
 
@@ -817,9 +831,7 @@ app.post("/api/ai/analyze", async (req, res) => {
           endpoint: sub.endpoint,
           keys: { p256dh: sub.p256dh, auth: sub.auth },
         };
-        webpush
-          .sendNotification(pushSubscription, payload)
-          .catch((err) => console.error("Push failed:", err));
+        sendWebPush(pushSubscription, payload);
       });
     }
 
@@ -889,9 +901,7 @@ app.post("/api/attendance/alert", async (req, res) => {
           endpoint: sub.endpoint,
           keys: { p256dh: sub.p256dh, auth: sub.auth },
         };
-        webpush.sendNotification(pushSubscription, payload).catch((err) => {
-          console.error("Push Error:", err);
-        });
+        sendWebPush(pushSubscription, payload);
       });
     }
 
@@ -924,7 +934,7 @@ app.post("/api/notifications/visitor", async (req, res) => {
           endpoint: sub.endpoint,
           keys: { p256dh: sub.p256dh, auth: sub.auth },
         };
-        webpush.sendNotification(pushSubscription, payload).catch((err) => console.error("Push failed:", err));
+        sendWebPush(pushSubscription, payload);
       });
     }
 
@@ -967,7 +977,7 @@ app.post("/api/notifications/anomaly", async (req, res) => {
             endpoint: sub.endpoint,
             keys: { p256dh: sub.p256dh, auth: sub.auth },
           };
-          webpush.sendNotification(pushSubscription, payload).catch((err) => console.error("Push failed:", err));
+          sendWebPush(pushSubscription, payload);
         });
       }
     }
@@ -986,7 +996,7 @@ app.post("/api/notifications/anomaly", async (req, res) => {
             endpoint: sub.endpoint,
             keys: { p256dh: sub.p256dh, auth: sub.auth },
           };
-          webpush.sendNotification(pushSubscription, payload).catch((err) => console.error("Push failed:", err));
+          sendWebPush(pushSubscription, payload);
         });
       }
     }
@@ -994,6 +1004,35 @@ app.post("/api/notifications/anomaly", async (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error(err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+
+app.post("/api/notifications/send", async (req, res) => {
+  try {
+    const { userId, title, message, type } = req.body;
+    
+    // Insert into SQLite
+    await pool.query(
+      "INSERT INTO notifications (id, user_id, title, message, type, is_read, created_at) VALUES ($1, $2, $3, $4, $5, 0, CURRENT_TIMESTAMP)",
+      [crypto.randomUUID(), userId, title, message, type || 'info']
+    );
+
+    // Also send a Web Push notification if they are subscribed
+    const { rows: subRows } = await pool.query("SELECT * FROM push_subscriptions WHERE user_id = $1", [userId]);
+    const payload = JSON.stringify({ title, body: message });
+    for (const sub of subRows) {
+      const pushSubscription = {
+        endpoint: sub.endpoint,
+        keys: { p256dh: sub.p256dh, auth: sub.auth },
+      };
+      sendWebPush(pushSubscription, payload); // Fire and forget
+    }
+
+    res.json({ success: true });
+  } catch (err) {
+    console.error("Failed to send notification:", err);
     res.status(500).json({ error: err.message });
   }
 });
@@ -1015,9 +1054,7 @@ app.post("/api/notifications/test", async (req, res) => {
           endpoint: sub.endpoint,
           keys: { p256dh: sub.p256dh, auth: sub.auth },
         };
-        webpush
-          .sendNotification(pushSubscription, payload)
-          .catch((err) => console.error("Push failed:", err));
+        sendWebPush(pushSubscription, payload);
         sent++;
       });
       return res.json({
@@ -1047,25 +1084,22 @@ app.post("/api/notifications/test", async (req, res) => {
       const { rows } = await pool.query(
         "SELECT email FROM profiles WHERE role IN ('Super Admin', 'Admin') LIMIT 1",
       );
-      if (rows.length > 0) {
-        await pool.query(
-          "INSERT INTO notifications (id, user_id, type, title, message, is_read, created_at) VALUES ($1, $2, $3, $4, $5, false, CURRENT_TIMESTAMP)",
-          [
-            crypto.randomUUID(),
-            rows[0].email,
-            "System",
-            "Test Notification",
-            message || "This is an in-app test.",
-          ],
-        );
-        return res.json({
-          success: true,
-          message: "In-app notification created.",
-        });
-      }
+      
+      const targetEmail = rows.length > 0 ? rows[0].email : "admin@example.com";
+      
+      await pool.query(
+        "INSERT INTO notifications (id, user_id, type, title, message, is_read, created_at) VALUES ($1, $2, $3, $4, $5, false, CURRENT_TIMESTAMP)",
+        [
+          crypto.randomUUID(),
+          email || targetEmail,
+          "System",
+          "Test Notification",
+          message || "This is an in-app test.",
+        ],
+      );
       return res.json({
-        success: false,
-        message: "No admin user found to receive in-app notification.",
+        success: true,
+        message: "In-app notification created.",
       });
     }
 
@@ -1078,9 +1112,25 @@ app.post("/api/notifications/test", async (req, res) => {
   }
 });
 
-app.post("/api/notifications/subscribe", async (req, res) => {
-  const { subscription, userId } = req.body;
+  app.get("/api/debug/pushsubs", async (req, res) => {
+    try {
+      const { rows } = await pool.query("SELECT * FROM push_subscriptions");
+      res.json(rows);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/notifications/subscribe", async (req, res) => {
   try {
+    const { subscription, userId } = req.body;
+    if (!subscription || !subscription.endpoint) {
+      return res.status(400).json({ error: "Invalid subscription" });
+    }
+    
+    // Delete old subscriptions for this user or endpoint to prevent duplicates and expired errors
+    await pool.query("DELETE FROM push_subscriptions WHERE user_id = $1 OR endpoint = $2", [userId || "anonymous", subscription.endpoint]);
+
     const id = crypto.randomUUID();
     await pool.query(
       "INSERT INTO push_subscriptions (id, user_id, endpoint, p256dh, auth) VALUES ($1, $2, $3, $4, $5)",
@@ -1255,7 +1305,7 @@ app.post("/api/profiles/bulk", async (req, res) => {
 
 // --- PAYROLL ACCOUNTANT HIERARCHY CONSTRAINTS ---
 app.post("/api/payroll/submit", async (req, res) => {
-  const { user_id, month, bonus, deduction, submitter_role } = req.body;
+  const { user_id, month, bonus, deduction, submitter_role, override_present, override_half, override_absent } = req.body;
   try {
     let status = "Approved";
 
@@ -1267,11 +1317,10 @@ app.post("/api/payroll/submit", async (req, res) => {
     const id = crypto.randomUUID();
     
     // SQLite schema update for backwards compatibility
-    try {
-        await pool.query("ALTER TABLE payroll_adjustments ADD COLUMN status TEXT DEFAULT 'Approved'");
-    } catch (e) {
-        // Ignore if column already exists
-    }
+    try { await pool.query("ALTER TABLE payroll_adjustments ADD COLUMN status TEXT DEFAULT 'Approved'"); } catch (e) {}
+      try { await pool.query("ALTER TABLE payroll_adjustments ADD COLUMN override_present REAL"); } catch(e){}
+      try { await pool.query("ALTER TABLE payroll_adjustments ADD COLUMN override_half REAL"); } catch(e){}
+      try { await pool.query("ALTER TABLE payroll_adjustments ADD COLUMN override_absent REAL"); } catch(e){}
 
     // Delete existing adjustment for this user and month to prevent duplicates
     await pool.query(
@@ -1280,10 +1329,10 @@ app.post("/api/payroll/submit", async (req, res) => {
     );
 
     await pool.query(
-      `INSERT INTO payroll_adjustments (id, user_id, month, bonus, deduction, status) 
-       VALUES ($1, $2, $3, $4, $5, $6)`,
-      [id, user_id, month, bonus || 0, deduction || 0, status],
-    );
+        `INSERT INTO payroll_adjustments (id, user_id, month, bonus, deduction, status, override_present, override_half, override_absent) 
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [id, user_id, month, bonus || 0, deduction || 0, status, override_present, override_half, override_absent],
+      );
 
     res.json({
       success: true,
@@ -1486,18 +1535,26 @@ app.post("/api/location/update", async (req, res) => {
 
 app.get("/api/location/timeline", async (req, res) => {
   try {
-    const { userEmail } = req.query;
-    if (!userEmail) return res.status(400).json({ error: "Missing userEmail" });
+    const { userEmail, userName, date } = req.query;
+    if (!userEmail && !userName) return res.status(400).json({ error: "Missing userEmail or userName" });
     
-    const { rows: profileRows } = await pool.query("SELECT id FROM profiles WHERE email = $1", [userEmail]);
+    let profileRows = [];
+    if (userEmail) {
+      const res = await pool.query("SELECT id FROM profiles WHERE email = $1", [userEmail]);
+      profileRows = res.rows;
+    } else if (userName) {
+      const res = await pool.query("SELECT id FROM profiles WHERE name = $1", [userName]);
+      profileRows = res.rows;
+    }
+
     if (profileRows.length === 0) return res.json([]);
     
     const userId = profileRows[0].id;
-    const today = new Date().toISOString().split("T")[0];
+    const targetDate = date || new Date().toISOString().split("T")[0];
 
     const { rows: logs } = await pool.query(
-      "SELECT l.latitude as lat, l.longitude as lng, l.timestamp FROM tracker_location_logs l JOIN tracker_sessions s ON l.session_id = s.id WHERE s.user_id = $1 AND date(s.created_at) = $2 ORDER BY l.timestamp ASC",
-      [userId, today]
+      "SELECT l.latitude, l.longitude, l.timestamp FROM tracker_location_logs l JOIN tracker_sessions s ON l.session_id = s.id WHERE s.user_id = $1 AND date(s.created_at) = $2 ORDER BY l.timestamp ASC",
+      [userId, targetDate]
     );
 
     res.json(logs);
@@ -1649,7 +1706,7 @@ app.post("/api/query", async (req, res) => {
       const inserted = [];
       for (const item of dataArr) {
         // Auto-generate UUID if missing (fixes NOT NULL constraints)
-        if (!item.id) {
+        if (!item.id && table !== "chat_messages" && table !== "system_settings") {
           item.id = crypto.randomUUID();
         }
 
@@ -2171,6 +2228,49 @@ app.get("/api/ceo-twin/finance", async (req, res) => {
       res.sendFile(path.join(__dirname, "dist", "index.html"));
     } else {
       next();
+    }
+  });
+
+  // Mobile App Notification Polling Endpoints
+  app.get("/api/notifications/pending/:userId", async (req, res) => {
+    try {
+      const { userId } = req.params;
+      const { rows } = await pool.query(
+        "SELECT * FROM notifications WHERE user_id = $1 AND is_read = 0 ORDER BY created_at DESC",
+        [userId]
+      );
+      res.json(rows);
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/notifications/mark-read/:notificationId", async (req, res) => {
+    try {
+      const { notificationId } = req.params;
+      await pool.query("UPDATE notifications SET is_read = 1 WHERE id = $1", [notificationId]);
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post("/api/attendance/alert", async (req, res) => {
+    try {
+      const { userId, type, message, location } = req.body;
+      let actual_user_id = userId;
+      if (userId && userId.includes('@')) {
+        const { rows: profileRows } = await pool.query("SELECT id FROM profiles WHERE email = $1", [userId]);
+        if (profileRows.length > 0) actual_user_id = profileRows[0].id;
+      }
+      const alertId = "notif_" + Date.now() + Math.floor(Math.random() * 1000);
+      await pool.query(
+        "INSERT INTO notifications (id, user_id, type, title, message, is_read, created_at) VALUES ($1, $2, $3, $4, $5, 0, CURRENT_TIMESTAMP)",
+        [alertId, 'admin', type || 'Alert', 'Critical Alert', message || 'Mock Location or GPS disabled detected!']
+      );
+      res.json({ success: true });
+    } catch (err) {
+      res.status(500).json({ error: err.message });
     }
   });
 

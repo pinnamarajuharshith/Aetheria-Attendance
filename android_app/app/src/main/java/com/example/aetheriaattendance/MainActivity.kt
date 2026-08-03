@@ -140,6 +140,99 @@ class MainActivity : ComponentActivity() {
             // as it can cause an IllegalStateException on Android 8+ (App is in background).
             // The web app will explicitly call startTracking() when needed via the UI.
         }
+
+        @JavascriptInterface
+        fun isDeveloperModeEnabled(): Boolean {
+            return android.provider.Settings.Global.getInt(
+                context.contentResolver,
+                android.provider.Settings.Global.DEVELOPMENT_SETTINGS_ENABLED, 0
+            ) != 0
+        }
+
+        @JavascriptInterface
+        fun showNotification(title: String, body: String) {
+            if (androidx.core.app.ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                val builder = androidx.core.app.NotificationCompat.Builder(context, "location")
+                    .setSmallIcon(R.drawable.ic_aetheria)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setPriority(androidx.core.app.NotificationCompat.PRIORITY_DEFAULT)
+                    .setAutoCancel(true)
+
+                with(androidx.core.app.NotificationManagerCompat.from(context)) {
+                    notify(System.currentTimeMillis().toInt(), builder.build())
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun scheduleShiftNotification(id: Int, title: String, message: String, hour: Int, minute: Int) {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+            val calendar = java.util.Calendar.getInstance().apply {
+                timeInMillis = System.currentTimeMillis()
+                set(java.util.Calendar.HOUR_OF_DAY, hour)
+                set(java.util.Calendar.MINUTE, minute)
+                set(java.util.Calendar.SECOND, 0)
+                if (timeInMillis <= System.currentTimeMillis()) {
+                    add(java.util.Calendar.DAY_OF_YEAR, 1)
+                }
+            }
+            
+            val newIntent = Intent(context, com.example.aetheriaattendance.receivers.AlarmReceiver::class.java).apply {
+                putExtra("id", id)
+                putExtra("title", title)
+                putExtra("message", message)
+                putExtra("hour", hour)
+                putExtra("minute", minute)
+            }
+            
+            val pendingIntent = android.app.PendingIntent.getBroadcast(
+                context,
+                id,
+                newIntent,
+                android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+            )
+            
+            try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    alarmManager.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pendingIntent)
+                } else {
+                    alarmManager.setExact(android.app.AlarmManager.RTC_WAKEUP, calendar.timeInMillis, pendingIntent)
+                }
+            } catch (e: SecurityException) {
+                e.printStackTrace()
+            }
+            
+            // Save to SharedPreferences for BootReceiver
+            val prefs = context.getSharedPreferences("AetheriaPrefs", Context.MODE_PRIVATE)
+            val alarmsJsonStr = prefs.getString("scheduled_alarms", "[]") ?: "[]"
+            try {
+                val jsonArray = org.json.JSONArray(alarmsJsonStr)
+                // Check if id already exists
+                var foundIndex = -1
+                for (i in 0 until jsonArray.length()) {
+                    if (jsonArray.getJSONObject(i).getInt("id") == id) {
+                        foundIndex = i
+                        break
+                    }
+                }
+                val newAlarmObj = org.json.JSONObject().apply {
+                    put("id", id)
+                    put("title", title)
+                    put("message", message)
+                    put("hour", hour)
+                    put("minute", minute)
+                }
+                if (foundIndex != -1) {
+                    jsonArray.put(foundIndex, newAlarmObj)
+                } else {
+                    jsonArray.put(newAlarmObj)
+                }
+                prefs.edit().putString("scheduled_alarms", jsonArray.toString()).apply()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
     }
 }
 
@@ -196,6 +289,19 @@ fun AppScreen(activity: MainActivity) {
                     settings.databaseEnabled = true
                     settings.mediaPlaybackRequiresUserGesture = false
                     webViewClient = object : WebViewClient() {
+                        override fun onPageFinished(view: WebView?, url: String?) {
+                            super.onPageFinished(view, url)
+                            view?.evaluateJavascript("""
+                                window.Notification = function(title, options) {
+                                    window.AndroidApp.showNotification(title, options ? options.body : '');
+                                };
+                                window.Notification.requestPermission = function() {
+                                    return Promise.resolve('granted');
+                                };
+                                window.Notification.permission = 'granted';
+                            """.trimIndent(), null)
+                        }
+
                         @android.annotation.SuppressLint("WebViewClientOnReceivedSslError")
                         override fun onReceivedSslError(view: WebView?, handler: android.webkit.SslErrorHandler?, error: android.net.http.SslError?) {
                             handler?.proceed() // Ignore SSL errors for local development/Cloudflare quirks
@@ -255,9 +361,8 @@ fun AppScreen(activity: MainActivity) {
                     }
                     addJavascriptInterface(activity.WebAppInterface(context), "AndroidApp")
                     
-                    // Force clear cache and storage on startup to fix PWA white screen issues
-                    clearCache(true)
-                    android.webkit.WebStorage.getInstance().deleteAllData()
+                    // Cache and storage are preserved to keep user logged in.
+                    // (White screen issues are now handled by OfflineFallback in React)
                     
                     loadUrl("https://$workspaceId.aetheriatechnologies.com?v=${System.currentTimeMillis()}")
                 }

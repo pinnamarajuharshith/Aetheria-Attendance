@@ -28,16 +28,19 @@ export const migrateMissingTables = (db) => {
       CREATE TABLE IF NOT EXISTS onboarding_tasks (id TEXT PRIMARY KEY, title TEXT, description TEXT, assigned_role TEXT, due_date TEXT, is_required INTEGER DEFAULT 1, created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
       CREATE TABLE IF NOT EXISTS company_keys (id TEXT PRIMARY KEY, key TEXT UNIQUE, is_active INTEGER DEFAULT 1, expires_at TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
       CREATE TABLE IF NOT EXISTS system_settings (id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT UNIQUE, value TEXT, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP);
+      CREATE TABLE IF NOT EXISTS chat_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender_id TEXT, receiver_id TEXT, content TEXT, is_read INTEGER DEFAULT 0, created_at DATETIME DEFAULT CURRENT_TIMESTAMP);
+      ALTER TABLE notifications ADD COLUMN title TEXT;
     `;
 
-    const fullSchema = masterSchema + "\\n" + extraSchema;
+    const fullSchema = masterSchema + "\n" + extraSchema;
     const statements = fullSchema.split(';').map(s => s.trim()).filter(s => s.length > 0);
 
     db.serialize(() => {
       statements.forEach(stmt => {
         db.run(stmt, (err) => {
-          if (err && !err.message.includes("already exists")) {
-            console.error("Migration warning on statement:", err.message);
+          if (err && !err.message.includes("already exists") && !err.message.includes("duplicate column name")) {
+            console.warn("Migration warning for statement:", stmt.substring(0, 50) + "...");
+            console.warn("Reason:", err.message);
           }
         });
       });

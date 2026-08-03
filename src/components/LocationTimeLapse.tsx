@@ -13,12 +13,13 @@ const LocationTimeLapse: React.FC<LocationTimeLapseProps> = ({ userEmail, userNa
     const [loading, setLoading] = useState(true);
     const [currentIndex, setCurrentIndex] = useState(0);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
 
     useEffect(() => {
         const fetchLocations = async () => {
             setLoading(true);
             try {
-                const response = await fetch('/api/location/timeline?userEmail=' + encodeURIComponent(userEmail));
+                const response = await fetch(`/api/location/timeline?userEmail=${encodeURIComponent(userEmail)}&date=${selectedDate}`);
                 if (response.ok) {
                     const data = await response.json();
                     setLocations(data);
@@ -33,7 +34,7 @@ const LocationTimeLapse: React.FC<LocationTimeLapseProps> = ({ userEmail, userNa
         if (userName) {
             fetchLocations();
         }
-    }, [userName]);
+    }, [userEmail, userName, selectedDate]);
 
     useEffect(() => {
         let interval: any;
@@ -78,9 +79,18 @@ const LocationTimeLapse: React.FC<LocationTimeLapseProps> = ({ userEmail, userNa
             {/* Header / Controls */}
             <div className="p-4 bg-gray-100 border-b border-gray-200 flex flex-col md:flex-row items-center justify-between gap-4">
                 <div className="flex-1">
-                    <h3 className="font-semibold text-lg">{userName}'s Timeline</h3>
+                    <div className="flex items-center gap-2">
+                        <h3 className="font-semibold text-lg">{userName}'s Timeline</h3>
+                        <input 
+                            type="date" 
+                            className="ml-2 border border-gray-300 rounded px-2 py-1 text-sm bg-white"
+                            value={selectedDate}
+                            max={new Date().toISOString().split('T')[0]}
+                            onChange={(e) => setSelectedDate(e.target.value)}
+                        />
+                    </div>
                     <p className="text-sm text-gray-500">
-                        {new Date(currentLocation.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                        {locations.length > 0 ? new Date(currentLocation.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'No Data'}
                     </p>
                 </div>
 

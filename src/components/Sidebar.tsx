@@ -62,6 +62,7 @@ const Sidebar: React.FC<SidebarProps & { isOpen?: boolean; onClose?: () => void;
     { id: 'Payroll', icon: <ClipboardIcon />, label: 'Payroll' },
     { id: 'Work Location', icon: <MapPinIcon />, label: 'Work Location' },
     { id: 'Task', icon: <ClipboardIcon />, label: 'Tasks' },
+    { id: 'Violations', icon: <ShieldIcon />, label: 'Violations' },
     { id: 'Leave', icon: <LeaveIcon />, label: 'Leaves' },
     { id: 'AI Twin', icon: '🧠', label: 'AI Twin' },
     { id: 'Chat', icon: '💬', label: 'Live Chat' },
@@ -90,7 +91,7 @@ const Sidebar: React.FC<SidebarProps & { isOpen?: boolean; onClose?: () => void;
   ];
 
   const filteredItems = menuItems.filter(item => {
-    const role = userRole || '';
+    const role = userRole ? userRole.replace(/\b([a-z])/g, (match) => match.toUpperCase()) : '';
     
     if (['Super Admin', 'Master Admin'].includes(role)) return true;
 

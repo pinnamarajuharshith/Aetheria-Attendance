@@ -1,185 +1,159 @@
 import React, { useState, useEffect } from 'react';
 import { supabase } from '../supabaseClient';
-import { CloseIcon, CheckIcon } from './Icons';
+import { UserProfile, Shift } from '../types';
 
-interface AttendanceExceptionsReviewProps {
-    users: any[];
-    shifts: any[];
+interface ExceptionRecord {
+    id: string;
+    user_id: string;
+    date: string;
+    status: string;
+    notes: string;
+    user?: UserProfile;
+    reason?: string;
 }
 
-const AttendanceExceptionsReview: React.FC<AttendanceExceptionsReviewProps> = ({ users, shifts }) => {
-    const [flaggedRecords, setFlaggedRecords] = useState<any[]>([]);
+interface AttendanceExceptionsReviewProps {
+    currentUser: UserProfile;
+    attendanceSessions: any[];
+    employees: UserProfile[];
+    shifts: Shift[];
+}
+
+const AttendanceExceptionsReview: React.FC<AttendanceExceptionsReviewProps> = ({ currentUser, attendanceSessions, employees, shifts }) => {
+    const [flaggedRecords, setFlaggedRecords] = useState<ExceptionRecord[]>([]);
     const [absentUsers, setAbsentUsers] = useState<any[]>([]);
-    const [loading, setLoading] = useState(true);
-    const [actionModal, setActionModal] = useState<{ userEmail: string, type: 'flag' | 'absent', date: string } | null>(null);
-    const [selectedAction, setSelectedAction] = useState<string>('Half Day Leave');
+    const [actionModal, setActionModal] = useState<{ id?: string, userEmail: string, type: 'flag' | 'absent', date: string } | null>(null);
+    const [selectedAction, setSelectedAction] = useState<string>('Approve as Full Day');
 
     useEffect(() => {
-        if (users.length > 0) {
-            fetchExceptions();
-        }
-    }, [users.length]);
+        fetchData();
+    }, [attendanceSessions, employees, shifts]);
 
-    const fetchExceptions = async () => {
-        setLoading(true);
-        const today = new Date().toISOString().split('T')[0];
-
-        try {
-            // 1. Fetch today's attendance sessions
-            const { data: sessions, error } = await supabase
-                .from('attendance_sessions')
-                .select('*')
-                .eq('date', today);
-
-            if (error) throw error;
-
-            const flagged: any[] = [];
-            const presentEmails = new Set(sessions?.map(s => s.user_id) || []);
-            
-            // Analyze sessions for flags (e.g. check_in_location has reason)
-            sessions?.forEach(session => {
-                if (session.check_in_location) {
+    const fetchData = () => {
+        const flagged: ExceptionRecord[] = [];
+        
+        // Find violations: "Pending Approval" (Out of bounds/client visit) or "Half Day" with Mock Location notes
+        attendanceSessions?.forEach(session => {
+            if (session.status === 'Pending Approval' || (session.status === 'Half Day' && session.notes?.includes('System Flag'))) {
+                const user = employees.find(u => u.email === session.user_id);
+                let reason = session.notes || '';
+                
+                // Also parse check_in_location for legacy reason format if needed
+                if (!reason && session.check_in_location) {
                     try {
                         const loc = JSON.parse(session.check_in_location);
-                        if (loc.reason) {
-                            const user = users.find(u => u.email === session.user_id);
-                            flagged.push({
-                                ...session,
-                                user,
-                                reason: loc.reason,
-                                distance: loc.distance
-                            });
-                        }
+                        if (loc.reason) reason = 'Out of Bounds Reason: ' + loc.reason;
                     } catch(e) {}
                 }
-            });
-            setFlaggedRecords(flagged);
 
-            // 2. Identify absentees (Users who have a shift today but didn't check in)
-            const todayDay = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-            const absent: any[] = [];
-            
-            users.forEach(user => {
-                if (!presentEmails.has(user.email)) {
-                    // Check if they have a shift and it's not their weekly off
-                    const userShift = shifts.find(s => s.id === user.shift_id);
-                    let isOff = false;
-                    try {
-                        const offs = typeof user.weekly_offs === 'string' ? JSON.parse(user.weekly_offs) : user.weekly_offs;
-                        if (offs && offs.includes(todayDay)) isOff = true;
-                    } catch(e) {}
+                flagged.push({
+                    id: session.id,
+                    user_id: session.user_id,
+                    date: session.date,
+                    status: session.status,
+                    notes: session.notes,
+                    reason,
+                    user
+                });
+            }
+        });
+        setFlaggedRecords(flagged);
 
-                    if (userShift && !isOff) {
-                        absent.push({ user, shift: userShift });
-                    }
-                }
-            });
-            
-            setAbsentUsers(absent);
-
-        } catch (error) {
-            console.error('Error fetching exceptions:', error);
-        } finally {
-            setLoading(false);
-        }
+        // Find Absentees for today
+        const todayStr = new Date().toISOString().split('T')[0];
+        const presentEmails = new Set(attendanceSessions?.filter(s => s.date === todayStr).map(s => s.user_id) || []);
+        
+        const absent: any[] = [];
+        employees.forEach(user => {
+            if (!presentEmails.has(user.email)) {
+                absent.push({ user, shift: shifts[0] || { name: 'Standard', start_time: '09:00', end_time: '18:00' } });
+            }
+        });
+        setAbsentUsers(absent);
     };
 
     const handleActionSubmit = async () => {
         if (!actionModal) return;
-        const { userEmail, type, date } = actionModal;
+        const { id, userEmail, type, date } = actionModal;
 
         try {
-            if (type === 'flag') {
-                if (selectedAction === 'Approved Remote') {
-                    // Just update the status to Checked In, clearing the flag logic effectively 
-                    // (we could also modify the json to remove the reason, but status update is safer)
-                    await supabase
-                        .from('attendance_sessions')
-                        .update({ status: 'Checked In' })
-                        .eq('user_id', userEmail)
-                        .eq('date', date);
-                } else {
-                    // Treat as leave
-                    await supabase
-                        .from('attendance_sessions')
-                        .update({ status: selectedAction })
-                        .eq('user_id', userEmail)
-                        .eq('date', date);
-                }
+            if (type === 'flag' && id) {
+                let newStatus = selectedAction;
+                if (selectedAction === 'Approve as Full Day') newStatus = 'Present';
+
+                await supabase
+                    .from('attendance_sessions')
+                    .update({ status: newStatus, notes: `Resolved by ${currentUser.name}: ${newStatus}` })
+                    .eq('id', id);
+                    
+                alert('Violation resolved successfully!');
             } else if (type === 'absent') {
-                // Insert a new record for the absence
                 await supabase
                     .from('attendance_sessions')
                     .insert([{
-                        id: crypto.randomUUID(),
                         user_id: userEmail,
-                        date: date,
+                        date,
                         status: selectedAction,
-                        check_in_time: null,
-                        check_out_time: null
+                        notes: `Manually marked by ${currentUser.name}`
                     }]);
+                alert('Absence recorded successfully!');
             }
-
+            
             setActionModal(null);
-            fetchExceptions();
-            alert('Action applied successfully.');
+            // In a real app, you would trigger a re-fetch here. The parent component usually listens to real-time updates.
         } catch (error: any) {
             alert('Failed to apply action: ' + error.message);
         }
     };
 
-    if (loading) {
-        return <div className="p-8 text-center text-gray-500">Analyzing today's attendance data...</div>;
-    }
-
     return (
-        <div className="p-6 max-w-6xl mx-auto">
-            <div className="mb-8">
-                <h2 className="text-2xl font-bold text-gray-800 mb-2">Daily Exceptions Review</h2>
-                <p className="text-gray-600">Review flagged check-ins and absences for today ({new Date().toLocaleDateString()}).</p>
-            </div>
+        <div className="space-y-6 max-w-6xl mx-auto pb-12">
+            <h2 className="text-2xl font-bold text-[#004F8F]">Violations & Approvals</h2>
 
-            {/* Flagged Check-ins */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden mb-8">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div className="bg-red-50 p-4 border-b border-red-100 flex justify-between items-center">
                     <h3 className="font-bold text-red-800 flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-red-600 animate-pulse"></span>
-                        Flagged Check-ins (Out of Bounds)
+                        <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        Pending Violations & Client Visits
                     </h3>
                     <span className="bg-white text-red-600 text-xs font-bold px-2 py-1 rounded-full border border-red-200">
                         {flaggedRecords.length}
                     </span>
                 </div>
+                
                 {flaggedRecords.length === 0 ? (
-                    <div className="p-8 text-center text-gray-500">No flagged check-ins today.</div>
+                    <div className="p-8 text-center text-gray-500">No pending violations or exceptions to review.</div>
                 ) : (
                     <div className="overflow-x-auto">
                         <table className="w-full text-left text-sm">
-                            <thead className="bg-gray-50 text-gray-500">
+                            <thead className="bg-gray-50 border-b">
                                 <tr>
-                                    <th className="p-4 font-medium">Employee</th>
-                                    <th className="p-4 font-medium">Time</th>
-                                    <th className="p-4 font-medium">Reason Provided</th>
-                                    <th className="p-4 font-medium text-right">Action</th>
+                                    <th className="p-4 font-semibold text-gray-700">Employee</th>
+                                    <th className="p-4 font-semibold text-gray-700">Date</th>
+                                    <th className="p-4 font-semibold text-gray-700">Current Status</th>
+                                    <th className="p-4 font-semibold text-gray-700">Reason / Notes</th>
+                                    <th className="p-4 font-semibold text-gray-700 text-right">Action</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-100">
-                                {flaggedRecords.map((record, idx) => (
-                                    <tr key={idx} className="hover:bg-gray-50">
+                                {flaggedRecords.map(record => (
+                                    <tr key={record.id} className="hover:bg-gray-50/50">
                                         <td className="p-4">
                                             <div className="font-medium text-gray-900">{record.user?.name || record.user_id}</div>
-                                            <div className="text-xs text-gray-500">{record.user?.team} • {record.user?.office}</div>
                                         </td>
-                                        <td className="p-4">{new Date(record.check_in_time).toLocaleTimeString()}</td>
+                                        <td className="p-4 text-gray-600">{record.date}</td>
                                         <td className="p-4">
-                                            <div className="bg-yellow-50 text-yellow-800 p-2 rounded border border-yellow-100 text-xs">
-                                                "{record.reason}"
+                                            <span className="bg-yellow-100 text-yellow-800 px-2 py-1 rounded text-xs font-bold">{record.status}</span>
+                                        </td>
+                                        <td className="p-4">
+                                            <div className="bg-red-50 text-red-800 p-2 rounded border border-red-100 text-xs">
+                                                {record.reason}
                                             </div>
                                         </td>
                                         <td className="p-4 text-right">
                                             <button 
-                                                onClick={() => setActionModal({ userEmail: record.user_id, type: 'flag', date: record.date })}
-                                                className="text-[#004F8F] bg-blue-50 px-3 py-1.5 rounded-lg hover:bg-blue-100 font-medium text-xs transition-colors"
+                                                onClick={() => setActionModal({ id: record.id, userEmail: record.user_id, type: 'flag', date: record.date })}
+                                                className="text-white bg-[#004F8F] px-4 py-2 rounded-lg hover:bg-blue-800 font-medium text-xs transition-colors"
                                             >
                                                 Resolve
                                             </button>
@@ -196,7 +170,7 @@ const AttendanceExceptionsReview: React.FC<AttendanceExceptionsReviewProps> = ({
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
                 <div className="bg-orange-50 p-4 border-b border-orange-100 flex justify-between items-center">
                     <h3 className="font-bold text-orange-800">
-                        Absent (Missing Check-ins)
+                        Absent (Missing Check-ins Today)
                     </h3>
                     <span className="bg-white text-orange-600 text-xs font-bold px-2 py-1 rounded-full border border-orange-200">
                         {absentUsers.length}
@@ -210,16 +184,13 @@ const AttendanceExceptionsReview: React.FC<AttendanceExceptionsReviewProps> = ({
                             <div key={idx} className="bg-white border rounded-xl p-4 shadow-sm flex flex-col justify-between">
                                 <div>
                                     <div className="font-bold text-gray-900">{item.user.name}</div>
-                                    <div className="text-xs text-gray-500 mb-2">{item.user.email}</div>
-                                    <div className="text-xs text-orange-600 bg-orange-50 px-2 py-1 rounded inline-block mb-4">
-                                        Shift: {item.shift.name} ({item.shift.start_time} - {item.shift.end_time})
-                                    </div>
+                                    <div className="text-xs text-gray-500 mb-4">{item.user.email}</div>
                                 </div>
                                 <button 
                                     onClick={() => setActionModal({ userEmail: item.user.email, type: 'absent', date: new Date().toISOString().split('T')[0] })}
                                     className="w-full py-2 bg-gray-50 hover:bg-gray-100 text-gray-700 rounded-lg text-sm font-medium border transition-colors"
                                 >
-                                    Mark Status
+                                    Mark Leave
                                 </button>
                             </div>
                         ))}
@@ -233,37 +204,29 @@ const AttendanceExceptionsReview: React.FC<AttendanceExceptionsReviewProps> = ({
                     <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6">
                         <div className="flex justify-between items-center mb-4">
                             <h3 className="text-lg font-bold text-gray-900">Resolve Exception</h3>
-                            <button onClick={() => setActionModal(null)} className="text-gray-400 hover:text-gray-600"><CloseIcon /></button>
+                            <button onClick={() => setActionModal(null)} className="text-gray-400 hover:text-gray-600">✕</button>
                         </div>
                         <p className="text-sm text-gray-600 mb-4">
-                            Select the appropriate status for <strong>{users.find(u => u.email === actionModal.userEmail)?.name}</strong> for {actionModal.date}.
+                            Select the appropriate status for <strong>{employees.find(u => u.email === actionModal.userEmail)?.name}</strong> for {actionModal.date}.
                         </p>
                         
                         <div className="space-y-2 mb-6">
-                            {actionModal.type === 'flag' && (
-                                <label className={`block p-3 rounded-lg border cursor-pointer transition-colors ${selectedAction === 'Approved Remote' ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500' : 'hover:bg-gray-50'}`}>
+                            <label className={`block p-3 rounded-lg border cursor-pointer transition-colors ${selectedAction === 'Approve as Full Day' ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500' : 'hover:bg-gray-50'}`}>
                                     <div className="flex items-center gap-3">
-                                        <input type="radio" name="action" value="Approved Remote" checked={selectedAction === 'Approved Remote'} onChange={(e) => setSelectedAction(e.target.value)} className="w-4 h-4 text-blue-600" />
-                                        <span className="font-medium">Approve Remote Check-in</span>
+                                        <input type="radio" name="action" value="Approve as Full Day" checked={selectedAction === 'Approve as Full Day'} onChange={(e) => setSelectedAction(e.target.value)} className="w-4 h-4 text-blue-600" />
+                                        <span className="font-medium">Approve as Full Day</span>
                                     </div>
                                 </label>
-                            )}
-                            <label className={`block p-3 rounded-lg border cursor-pointer transition-colors ${selectedAction === 'Half Day Leave' ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500' : 'hover:bg-gray-50'}`}>
+                            <label className={`block p-3 rounded-lg border cursor-pointer transition-colors ${selectedAction === 'Half Day' ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500' : 'hover:bg-gray-50'}`}>
                                 <div className="flex items-center gap-3">
-                                    <input type="radio" name="action" value="Half Day Leave" checked={selectedAction === 'Half Day Leave'} onChange={(e) => setSelectedAction(e.target.value)} className="w-4 h-4 text-blue-600" />
-                                    <span className="font-medium">Mark as Half Day Leave</span>
+                                    <input type="radio" name="action" value="Half Day" checked={selectedAction === 'Half Day'} onChange={(e) => setSelectedAction(e.target.value)} className="w-4 h-4 text-blue-600" />
+                                    <span className="font-medium">Mark as Half Day</span>
                                 </div>
                             </label>
-                            <label className={`block p-3 rounded-lg border cursor-pointer transition-colors ${selectedAction === 'Full Day Paid Leave' ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500' : 'hover:bg-gray-50'}`}>
+                            <label className={`block p-3 rounded-lg border cursor-pointer transition-colors ${selectedAction === 'Absent' ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500' : 'hover:bg-gray-50'}`}>
                                 <div className="flex items-center gap-3">
-                                    <input type="radio" name="action" value="Full Day Paid Leave" checked={selectedAction === 'Full Day Paid Leave'} onChange={(e) => setSelectedAction(e.target.value)} className="w-4 h-4 text-blue-600" />
-                                    <span className="font-medium">Mark as Full Day Paid Leave</span>
-                                </div>
-                            </label>
-                            <label className={`block p-3 rounded-lg border cursor-pointer transition-colors ${selectedAction === 'Unpaid Leave' ? 'bg-blue-50 border-blue-500 ring-1 ring-blue-500' : 'hover:bg-gray-50'}`}>
-                                <div className="flex items-center gap-3">
-                                    <input type="radio" name="action" value="Unpaid Leave" checked={selectedAction === 'Unpaid Leave'} onChange={(e) => setSelectedAction(e.target.value)} className="w-4 h-4 text-blue-600" />
-                                    <span className="font-medium text-red-600">Mark as Unpaid Leave</span>
+                                    <input type="radio" name="action" value="Absent" checked={selectedAction === 'Absent'} onChange={(e) => setSelectedAction(e.target.value)} className="w-4 h-4 text-blue-600" />
+                                    <span className="font-medium text-red-600">Reject & Mark as Absent</span>
                                 </div>
                             </label>
                         </div>

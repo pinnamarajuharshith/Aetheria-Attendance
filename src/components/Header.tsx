@@ -38,66 +38,73 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
     if (!user) return;
     const fetchNotifications = async () => {
       try {
-        const { data, error } = await supabase
-          .from('notifications')
-          .select('*')
-          .order('created_at', { ascending: false })
-          .limit(20);
+        const res = await fetch(`/api/notifications/pending/${user.email}`);
+        if (!res.ok) throw new Error('Failed to fetch notifications');
+        const data = await res.json();
         
-        if (data && !error && Array.isArray(data)) {
-          const limitedData = data.slice(0, 20); // Fallback in case mock limits fail
-          const relevant = limitedData.filter((n: any) => 
-            n.user_id === user.email || 
-            n.user_id === 'all' || 
-            n.user_id === 'admin' || 
-            n.user_id === 'system' ||
-            user.role === 'Admin' || 
-            user.role === 'HR' ||
-            user.role === 'Executive Admin'
-          );
+        if (data && Array.isArray(data)) {
+          const relevant = data;
           
           setNotifications(relevant);
 
-          // Trigger native Chrome Desktop Notification for new unread notifications
-          if ('Notification' in window && Notification.permission === 'granted') {
-            const shownIdsStr = localStorage.getItem('shown_notifications') || '[]';
-            let shownIds: string[] = [];
-            try { shownIds = JSON.parse(shownIdsStr); } catch (e) {}
+          // Track shown notifications to avoid spamming alerts
+          const shownIdsStr = localStorage.getItem('shown_notifications') || '[]';
+          let shownIds: string[] = [];
+          try { shownIds = JSON.parse(shownIdsStr); } catch (e) {}
 
-            let isUpdated = false;
+          let isUpdated = false;
 
-            relevant.forEach((n: any) => {
-              if (!n.is_read && !shownIds.includes(n.id)) {
-                shownIds.push(n.id);
-                isUpdated = true;
+          relevant.forEach((n: any) => {
+            if (!n.is_read && !shownIds.includes(n.id)) {
+              shownIds.push(n.id);
+              isUpdated = true;
 
-                // Only trigger if created within the last 5 minutes
-                const createdTime = new Date(n.created_at).getTime();
-                if (Date.now() - createdTime < 5 * 60 * 1000) {
-                  try {
-                    new Notification(n.title || 'Aetheria OS Alert', {
+              // Display all unread notifications that haven't been shown locally yet
+              // (shownIds tracking prevents duplicate alerts)
+                // 1. Chrome Desktop/Web Notification
+                if ('Notification' in window) {
+                  console.log('Notification API supported. Permission is:', Notification.permission);
+                  if (Notification.permission === 'granted') {
+                    console.log('Triggering Chrome notification for:', n.title);
+                    const title = n.title || 'Aetheria OS Alert';
+                    const options = {
                       body: n.message || 'You have a new system update.',
                       icon: '/pwa-192x192.png',
                       tag: n.id,
-                      requireInteraction: false
-                    });
+                    };
                     
-                    // Android Native Bridge
-                    if (typeof window !== 'undefined' && (window as any).AndroidApp && (window as any).AndroidApp.showNotification) {
-                        (window as any).AndroidApp.showNotification(n.title || 'Aetheria OS Alert', n.message || 'You have a new system update.');
+                    if (navigator.serviceWorker) {
+                      navigator.serviceWorker.getRegistration().then((reg) => {
+                        if (reg) {
+                           reg.showNotification(title, options);
+                        } else {
+                           new Notification(title, options);
+                        }
+                      }).catch((e) => {
+                         console.error('Service worker notification failed, falling back:', e);
+                         new Notification(title, options);
+                      });
+                    } else {
+                      new Notification(title, options);
                     }
-                  } catch (e) {
-                    console.warn('Desktop notification failed:', e);
+                  } else {
+                    console.log('Notification permission not granted, cannot show Chrome alert.');
                   }
+                } else {
+                  console.log('Notification API not supported in this browser.');
                 }
-              }
-            });
-
-            if (isUpdated) {
-                // Keep only the last 100 to avoid localStorage bloat
-                if (shownIds.length > 100) shownIds = shownIds.slice(shownIds.length - 100);
-                localStorage.setItem('shown_notifications', JSON.stringify(shownIds));
+                
+                // 2. Android Native Bridge Notification
+                if (typeof window !== 'undefined' && (window as any).AndroidApp && (window as any).AndroidApp.showNotification) {
+                  (window as any).AndroidApp.showNotification(n.title || 'Aetheria OS Alert', n.message || 'You have a new system update.');
+                }
             }
+          });
+
+          if (isUpdated) {
+              // Keep only the last 100 to avoid localStorage bloat
+              if (shownIds.length > 100) shownIds = shownIds.slice(shownIds.length - 100);
+              localStorage.setItem('shown_notifications', JSON.stringify(shownIds));
           }
         }
       } catch (err) {
@@ -112,7 +119,11 @@ const Header: React.FC<HeaderProps> = ({ user, onLogout, onMenuClick }) => {
   const unreadCount = notifications.filter(n => !n.is_read).length;
 
   const markAsRead = async (id: string) => {
-    await supabase.from('notifications').update({ is_read: true }).eq('id', id);
+    try {
+      await fetch(`/api/notifications/mark-read/${id}`, { method: 'POST' });
+    } catch (e) {
+      console.error('Failed to mark notification as read:', e);
+    }
     setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
   };
 

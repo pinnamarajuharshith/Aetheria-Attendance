@@ -1,6 +1,10 @@
 import React, { useState } from 'react';
 
-const AdminNotifications: React.FC = () => {
+interface AdminNotificationsProps {
+    currentUser: { email: string; name?: string; };
+}
+
+const AdminNotifications: React.FC<AdminNotificationsProps> = ({ currentUser }) => {
     const [message, setMessage] = useState('');
     const [status, setStatus] = useState('');
 
@@ -10,7 +14,7 @@ const AdminNotifications: React.FC = () => {
             const res = await fetch('/api/notifications/test', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ type, message })
+                body: JSON.stringify({ type, message, email: currentUser.email })
             });
             const data = await res.json();
             if (data.success) {

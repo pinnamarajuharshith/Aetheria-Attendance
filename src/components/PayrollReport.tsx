@@ -29,6 +29,9 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
     const [editingUser, setEditingUser] = useState<string | null>(null);
     const [editBonus, setEditBonus] = useState(0);
     const [editDeduction, setEditDeduction] = useState(0);
+    const [editOverridePresent, setEditOverridePresent] = useState<number | null>(null);
+    const [editOverrideHalf, setEditOverrideHalf] = useState<number | null>(null);
+    const [editOverrideAbsent, setEditOverrideAbsent] = useState<number | null>(null);
     const [companyHolidays, setCompanyHolidays] = useState<string[]>([]);
     const [payslipTemplate, setPayslipTemplate] = useState<any>({ primary_color: '#004F8F', header_text: 'SAGGITAL INFRA', footer_text: 'This is a computer generated document.' });
 
@@ -122,12 +125,15 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    user_id: userId,
-                    month: currentMonth,
-                    bonus: editBonus,
-                    deduction: editDeduction,
-                    submitter_role: effectiveUser.role
-                })
+                      user_id: userId,
+                      month: currentMonth,
+                      bonus: editBonus,
+                      deduction: editDeduction,
+                      submitter_role: effectiveUser.role,
+                      override_present: editOverridePresent,
+                      override_half: editOverrideHalf,
+                      override_absent: editOverrideAbsent
+                  })
             });
             
             const data = await res.json();
@@ -145,9 +151,12 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
             const existing = localAdj.find((a: any) => a.user_id === userId);
             if (existing) {
                 existing.bonus = editBonus;
+                existing.override_present = editOverridePresent;
+                existing.override_half = editOverrideHalf;
+                existing.override_absent = editOverrideAbsent;
                 existing.deduction = editDeduction;
             } else {
-                localAdj.push({ user_id: userId, month: currentMonth, bonus: editBonus, deduction: editDeduction });
+                localAdj.push({ user_id: userId, month: currentMonth, bonus: editBonus, deduction: editDeduction, override_present: editOverridePresent, override_half: editOverrideHalf, override_absent: editOverrideAbsent });
             }
             localStorage.setItem(`mock_adj_${currentMonth}`, JSON.stringify(localAdj));
             setEditingUser(null);
@@ -228,7 +237,7 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
             const userSessions = filteredSessions.filter(s => s.user_id === user.email);
             
             // Calculate base pay including holidays/weekly offs for days with no sessions
-            const effectiveSalary = user.salary || 60000; // Mock salary if undefined
+            const effectiveSalary = user.salary || 0; // Mock salary if undefined
             const dailyRate = effectiveSalary / 30;
             const [year, month] = selectedMonth.split('-');
             const daysInMonth = new Date(parseInt(year), parseInt(month), 0).getDate();
@@ -284,10 +293,10 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
                 taxRate,
                 taxAmount,
                 netPay,
-                presentDays: userSessions.filter(s => s.status === 'Present').length,
-                halfDays: userSessions.filter(s => s.status === 'Half Day').length,
+                presentDays: adjustments.find(a => a.user_id === user.email)?.override_present ?? userSessions.filter(s => s.status === 'Present').length,
+                halfDays: adjustments.find(a => a.user_id === user.email)?.override_half ?? userSessions.filter(s => s.status === 'Half Day').length,
                 holidays: holidaysCount,
-                absentDays: userSessions.filter(s => s.status === 'Absent').length,
+                absentDays: adjustments.find(a => a.user_id === user.email)?.override_absent ?? userSessions.filter(s => s.status === 'Absent').length,
                 flaggedHalfDays: userSessions.filter(s => s.is_half_day === 1 || s.is_half_day === true).length
             };
         }).filter(item => {
@@ -306,9 +315,10 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
             const userDeduction = adjustments.find(a => a.user_id === user.email)?.deduction || 0;
             const dailyRate = Math.round((user.salary || 0) / 30);
             const userSessions = sessions.filter(s => s.user_id === user.email && filterDate(s.date));
-            const presentDays = userSessions.filter(s => s.status === 'Present').length;
-            const halfDays = userSessions.filter(s => s.status === 'Half Day').length;
-            const totalPayableDays = presentDays + (halfDays * 0.5);
+            const presentDays = adjustments.find(a => a.user_id === user.email)?.override_present ?? userSessions.filter(s => s.status === 'Present').length;
+            const halfDays = adjustments.find(a => a.user_id === user.email)?.override_half ?? userSessions.filter(s => s.status === 'Half Day').length;
+            const holidays = payrollData.find(p => p.user.email === user.email)?.holidays || 0;
+              const totalPayableDays = presentDays + (halfDays * 0.5) + holidays;
             const calculatedSalary = Math.round(dailyRate * totalPayableDays);
             const finalSalary = calculatedSalary + userBonus - userDeduction;
 
@@ -388,7 +398,7 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
         doc.text(`Role: ${details.user.role}`, 14, 58);
         doc.text(`Email: ${details.user.email}`, 14, 66);
 
-        doc.text(`Present Days: ${details.presentDays}`, 140, 50);
+        doc.text(`Full Days: ${details.presentDays}`, 140, 50);
         doc.text(`Half Days: ${details.halfDays}`, 140, 58);
 
         // Financials table
@@ -466,7 +476,7 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
                     <thead className="bg-green-50 border-b border-green-100">
                         <tr>
                             <th className="p-4 font-semibold text-green-800 text-sm">Employee</th>
-                            <th className="p-4 font-semibold text-green-800 text-sm">Present Days</th>
+                            <th className="p-4 font-semibold text-green-800 text-sm">Full Days</th>
                             <th className="p-4 font-semibold text-green-800 text-sm">Half Days</th>
                             <th className="p-4 font-semibold text-green-800 text-sm">Holidays</th>
                             <th className="p-4 font-semibold text-green-800 text-sm">Base Pay</th>
@@ -494,24 +504,43 @@ const PayrollReport: React.FC<PayrollReportProps> = ({ sessions, users, teams, c
                                 <td className="p-4 text-sm text-gray-600">₹{p.basePay.toFixed(2)}</td>
                                 <td className="p-4 text-sm text-gray-600">₹{p.claims.toFixed(2)}</td>
                                 <td className="p-4 text-sm">
-                                    {editingUser === p.user.email && canManagePayroll ? (
-                                        <div className="flex gap-2 items-center">
-                                            <input
-                                                type="number"
-                                                className="w-20 p-1 border rounded text-xs"
-                                                placeholder="Bonus"
-                                                value={editBonus}
-                                                onChange={e => setEditBonus(parseFloat(e.target.value))}
-                                            />
-                                            <input
-                                                type="number"
-                                                className="w-20 p-1 border rounded text-xs"
-                                                placeholder="Deduct"
-                                                value={editDeduction}
-                                                onChange={e => setEditDeduction(parseFloat(e.target.value))}
-                                            />
-                                            <button onClick={() => handleSaveAdjustment(p.user.email)} className="text-green-600 text-xs font-bold">Save</button>
-                                        </div>
+                                      {editingUser === p.user.email && canManagePayroll ? (
+                                          <div className="flex flex-col gap-2 p-3 bg-white border border-gray-200 rounded-lg w-72 absolute z-50 shadow-2xl right-10 top-10">
+                                              <div className="flex justify-between items-center mb-1">
+                                                <h4 className="font-bold text-sm text-gray-800">Edit Payroll</h4>
+                                                <button onClick={() => setEditingUser(null)} className="text-gray-400 hover:text-red-500">✕</button>
+                                              </div>
+                                              <div className="flex gap-2">
+                                                  <div className="flex-1">
+                                                      <label className="text-[10px] font-bold text-gray-500 uppercase">Bonus (₹)</label>
+                                                      <input type="number" className="w-full p-1.5 border border-gray-300 rounded text-xs bg-gray-50" value={editBonus} onChange={e => setEditBonus(parseFloat(e.target.value) || 0)} />
+                                                  </div>
+                                                  <div className="flex-1">
+                                                      <label className="text-[10px] font-bold text-gray-500 uppercase">Deduct (₹)</label>
+                                                      <input type="number" className="w-full p-1.5 border border-gray-300 rounded text-xs bg-gray-50" value={editDeduction} onChange={e => setEditDeduction(parseFloat(e.target.value) || 0)} />
+                                                  </div>
+                                              </div>
+                                              <div className="border-t border-gray-200 pt-2 mt-1">
+                                                  <label className="text-[10px] font-bold text-blue-600 mb-1 block uppercase">Manual Days Override</label>
+                                                  <div className="flex gap-2">
+                                                      <div className="flex-1">
+                                                          <label className="text-[9px] text-gray-500 block mb-0.5">Full Days</label>
+                                                          <input type="number" className="w-full p-1 border border-blue-200 rounded text-xs" value={editOverridePresent ?? ''} onChange={e => setEditOverridePresent(e.target.value ? Number(e.target.value) : null)} placeholder="Auto" />
+                                                      </div>
+                                                      <div className="flex-1">
+                                                          <label className="text-[9px] text-gray-500 block mb-0.5">Half Days</label>
+                                                          <input type="number" className="w-full p-1 border border-blue-200 rounded text-xs" value={editOverrideHalf ?? ''} onChange={e => setEditOverrideHalf(e.target.value ? Number(e.target.value) : null)} placeholder="Auto" />
+                                                      </div>
+                                                      <div className="flex-1">
+                                                          <label className="text-[9px] text-gray-500 block mb-0.5">Absent</label>
+                                                          <input type="number" className="w-full p-1 border border-blue-200 rounded text-xs" value={editOverrideAbsent ?? ''} onChange={e => setEditOverrideAbsent(e.target.value ? Number(e.target.value) : null)} placeholder="Auto" />
+                                                      </div>
+                                                  </div>
+                                              </div>
+                                              <div className="flex justify-end gap-2 mt-3">
+                                                  <button onClick={() => handleSaveAdjustment(p.user.email)} className="bg-blue-600 text-white px-4 py-1.5 rounded text-xs font-bold shadow hover:bg-blue-700 w-full">Save Changes</button>
+                                              </div>
+                                          </div>
                                     ) : (
                                         <div className="flex flex-col gap-1">
                                             <div className="flex items-center gap-2">
