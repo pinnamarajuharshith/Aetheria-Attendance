@@ -16,7 +16,6 @@ import crypto from "crypto";
 import { Kafka } from "kafkajs";
 import os from "os";
 import multer from "multer";
-import sqlite3 from "sqlite3";
 import { createClient } from "@libsql/client";
 import nodemailer from "nodemailer";
 import webpush from "web-push";
@@ -160,6 +159,7 @@ const tursoClient = process.env.TURSO_DATABASE_URL
 
 let db = null;
 if (!tursoClient) {
+  const { default: sqlite3 } = await import("sqlite3");
   const sqlite = sqlite3.verbose();
   const appDataPath =
     process.env.APPDATA ||
