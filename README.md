@@ -1,76 +1,58 @@
-<div align="center">
-  <img src="https://aetheriatechnologies.com/favicon.png" alt="Aetheria Technologies Logo" width="120"/>
+# Aetheria Attendance
 
-  # Aetheria Presence
-  
-  **Automated Attendance & Tracking System**
+<h3 align="center">Enterprise Workforce Attendance, Site Operations &amp; Payroll Platform</h3>
 
-  [![Maintained by Aetheria Technologies](https://img.shields.io/badge/Maintained%20by-Aetheria%20Technologies-8A2BE2?style=for-the-badge)](https://etheriatechnologies.com)
-</div>
-
----
-
-## ⚙️ Overview
-
-**Aetheria Presence** is a streamlined, high-performance automated attendance and tracking system. Designed for minimal friction and maximum reliability, it bridges web-based automation with a native mobile experience to ensure accurate presence tracking across all organizational levels.
-
-## 🛠️ System Architecture
-
-The application is built on a highly efficient, platform-agnostic stack designed for offline capability and seamless data synchronization:
-
-*   **Backend Automation:** Powered by **Google Apps Script** to handle logic, automated workflows, and secure data routing.
-*   **Web Core:** Built as a **Progressive Web App (PWA)**, utilizing advanced caching logic to ensure the application remains functional even in low-connectivity environments.
-*   **Native Mobile:** Wrapped using **Capacitor** to deliver a fully native Android build and experience.
-
-## ✨ Key Features
-
-*   **Automated Data Sync:** Real-time and batched data processing via Google Apps Script.
-*   **Offline-First Reliability:** Aggressive PWA caching logic prevents data loss during network interruptions.
-*   **Cross-Platform Deployment:** Maintain a single codebase while deploying to both the web and Android devices.
-*   **Technical & Minimalist UI:** A clean, dark-themed interface focused on rapid data entry and system visibility.
-
-## 🚀 Getting Started
-
-### Prerequisites
-*   Node.js & npm (for building the PWA and Capacitor wrapper)
-*   Android Studio (for compiling the Capacitor Android build)
-*   Google Workspace/Apps Script environment access
-
-### Installation
-
-1.  **Clone the repository**
-    ```bash
-    git clone [https://github.com/your-username/aetheria-presence.git](https://github.com/your-username/aetheria-presence.git)
-    cd aetheria-presence
-    ```
-
-2.  **Install dependencies**
-    ```bash
-    npm install
-    ```
-
-3.  **Configure Apps Script**
-    *   Deploy the `gas-backend` directory to your Google Apps Script project.
-    *   Update the API endpoint URL in `src/config/environment.js`.
-
-4.  **Build the Web App**
-    ```bash
-    npm run build
-    ```
-
-5.  **Sync & Build for Android (Capacitor)**
-    ```bash
-    npx cap sync android
-    npx cap open android
-    ```
-
-## 👨‍💻 Architecture & Lead Development
-
-Designed and maintained by **Harshith Varma**  
-*Lead Systems Architect, Aetheria Technologies*
+<p align="center">
+  Built by <strong>Aetheria Technologies</strong> ·
+  <a href="FEATURES.md">Features &amp; Capabilities</a> ·
+  <a href="SECURITY.md">Security Policy</a>
+</p>
 
 ---
 
-<div align="center">
-  <small>© 2026 Aetheria Technologies. All Rights Reserved.</small>
-</div>
+## Overview
+
+**Aetheria Attendance** is a full-stack enterprise attendance, shift, and workforce operations platform built by **Aetheria Technologies**. It supports web, desktop (Electron), and mobile (Capacitor Android) clients with real-time sync, geofenced check-ins, payroll/timesheet workflows, and role-based access control.
+
+---
+
+## Architecture & Tech Stack
+
+| Layer | Stack | Location |
+| --- | --- | --- |
+| **Frontend** | React 18, Vite, TailwindCSS, PWA | [`src/`](src/) |
+| **Backend** | Node.js, Express 5, Socket.io | [`server.js`](server.js) |
+| **Database** | SQLite / PostgreSQL / Supabase | [`database/`](database/) |
+| **Desktop & Mobile** | Electron, Capacitor Android | [`electron/`](electron/), [`android_app/`](android_app/) |
+| **CI / Security** | GitHub Actions (`Secret Scan`, `Semgrep`, `npm test`, `npm run build`, `npm audit`), Dependabot | [`.github/workflows/`](.github/workflows/) |
+| **Hosting** | Vercel (`aetheria-attendance`, auto-preview on PRs, production on `main`) | `aetheria-attendance` |
+
+---
+
+## Core Capabilities
+
+See **[FEATURES.md](FEATURES.md)** for the full capability breakdown:
+- Real-time attendance tracking, geofencing, and shift scheduling
+- Biometric / face-recognition and OCR document workflows
+- Automated timesheets, payroll exports, and PDF/CSV reporting
+- Multi-platform support (Web, Electron Desktop, Android APK)
+
+---
+
+## Contribution & Pull Request Guidelines
+
+`main` is protected by the **`protect-main`** ruleset. Direct pushes and force pushes are blocked—every change must go through a Pull Request and receive owner approval before merging.
+
+1. **Create a Feature Branch**:
+   ```bash
+   git checkout -b feat/<short-topic>
+   ```
+2. **Link an Issue**: Reference the matching issue in your PR description using `Closes #<issue-number>`.
+3. **Keep Tests & Docs Updated**:
+   - Add `node --test` cases in [`tests/`](tests/) for new behavior.
+   - Update [FEATURES.md](FEATURES.md) when adding or modifying capabilities.
+4. **Security & Repository Hygiene**:
+   - **Never commit** `.env` files, API keys, SSH keys, `.db` / `.sqlite` databases, or one-off debug `.cjs` scripts. See [SECURITY.md](SECURITY.md).
+5. **Owner Approval & Required Checks**:
+   - Pull requests require **@pinnamarajuharshith** (Code Owner) approval and must pass `Secret Scan`, `Semgrep Security Scan`, `Build, Test & Audit`, and `Vercel`.
+6. **Merge**: PRs require **linear history** (**Squash and merge**). Merging to `main` automatically deploys to production on Vercel.

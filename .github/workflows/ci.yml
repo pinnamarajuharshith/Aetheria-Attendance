@@ -1,0 +1,105 @@
+name: Aetheria Attendance CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  secret-scan:
+    name: Secret Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Scan repository for leaked secrets and .env files
+        run: |
+          python - << 'PY'
+          import pathlib, re, sys
+
+          patterns = [
+              ("AWS Access Key", re.compile(r"AKIA[0-9A-Z]{16}")),
+              ("GitHub Token", re.compile(r"gh[pousr]_[A-Za-z0-9_]{30,}")),
+              ("Private Key Header", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
+              ("Stripe Live Key", re.compile(r"sk_live_[0-9a-zA-Z]{16,}")),
+              ("Slack Token", re.compile(r"xox[baprs]-[0-9A-Za-z-]{10,}")),
+          ]
+          skip_dirs = {".git", "node_modules", "dist", "build", "release", "__pycache__"}
+          findings = []
+
+          for path in pathlib.Path(".").rglob("*"):
+              if any(part in skip_dirs for part in path.parts) or not path.is_file():
+                  continue
+              if path.name == ".env" or (path.name.startswith(".env.") and path.name != ".env.example"):
+                  findings.append(f"Forbidden env file committed: {path}")
+                  continue
+              try:
+                  text = path.read_text(encoding="utf-8")
+              except UnicodeDecodeError:
+                  continue
+              for label, regex in patterns:
+                  if regex.search(text):
+                      findings.append(f"{label} detected in {path}")
+
+          if findings:
+              print("\n".join(findings), file=sys.stderr)
+              sys.exit(1)
+          print("Secret scan passed: no leaked credentials or .env files found.")
+          PY
+
+  semgrep-sast:
+    name: Semgrep Security Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run Semgrep (JS/TS/React)
+        run: |
+          python -m pip install semgrep
+          semgrep --config p/javascript --config p/typescript --config p/react --error src server.js
+
+  frontend-build-and-test:
+    name: Build, Test & Audit
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm test
+
+      - name: Build Vite application
+        run: npm run build
+
+      - name: Run npm security audit
+        continue-on-error: true
+        run: npm audit --audit-level=high

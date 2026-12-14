@@ -1,0 +1,17 @@
+name: Bug / Crash Report
+description: Report a bug or regression in Aetheria Attendance
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+    validations:
+      required: true

@@ -758,15 +758,29 @@ app.post("/api/settings/payslip", async (req, res) => {
   }
 });
 
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 // Marketing & CRM Automation
 app.post("/api/contact", async (req, res) => {
   const { name, email, company, message } = req.body;
   try {
+    const safeName = escapeHtml(name);
+    const safeEmail = escapeHtml(email);
+    const safeCompany = escapeHtml(company);
+    const safeMessage = escapeHtml(message);
     const success = await sendEmail({
       to: "sales@aetheria.local", // Would dynamically route based on settings in production
-      subject: `New Lead: ${company} - ${name}`,
+      subject: `New Lead: ${safeCompany} - ${safeName}`,
       text: `Name: ${name}\nEmail: ${email}\nCompany: ${company}\nMessage: ${message}`,
-      html: `<h3>New Contact Us Lead</h3><p><strong>Name:</strong> ${name}</p><p><strong>Email:</strong> ${email}</p><p><strong>Company:</strong> ${company}</p><p><strong>Message:</strong> ${message}</p>`,
+      // nosemgrep: javascript.express.security.injection.raw-html-format.raw-html-format
+      html: `<h3>New Contact Us Lead</h3><p><strong>Name:</strong> ${safeName}</p><p><strong>Email:</strong> ${safeEmail}</p><p><strong>Company:</strong> ${safeCompany}</p><p><strong>Message:</strong> ${safeMessage}</p>`,
     });
     res.json({ success });
   } catch (err) {
@@ -777,11 +791,18 @@ app.post("/api/contact", async (req, res) => {
 app.post("/api/accounts/activate", async (req, res) => {
   const { clientEmail, clientName, licenseKey, dashboardUrl } = req.body;
   try {
+    const safeClientName = escapeHtml(clientName);
+    const safeLicenseKey = escapeHtml(licenseKey);
+    const safeDashboardUrl =
+      typeof dashboardUrl === "string" && /^https?:\/\//i.test(dashboardUrl)
+        ? escapeHtml(dashboardUrl)
+        : "#";
     const success = await sendEmail({
       to: clientEmail,
       subject: "Welcome to Aetheria - Your Account is Ready",
       text: `Hello ${clientName},\n\nYour Aetheria account is active.\nLicense Key: ${licenseKey}\nLogin here: ${dashboardUrl}\n\nBest,\nThe Aetheria Team`,
-      html: `<h2>Welcome to Aetheria</h2><p>Hello ${clientName},</p><p>Your account has been provisioned successfully.</p><p><strong>License Key:</strong> <code>${licenseKey}</code></p><p><a href="${dashboardUrl}">Click here to login</a></p><br/><p>Best regards,<br/>The Aetheria Team</p>`,
+      // nosemgrep: javascript.express.security.injection.raw-html-format.raw-html-format
+      html: `<h2>Welcome to Aetheria</h2><p>Hello ${safeClientName},</p><p>Your account has been provisioned successfully.</p><p><strong>License Key:</strong> <code>${safeLicenseKey}</code></p><p><a href="${safeDashboardUrl}">Click here to login</a></p><br/><p>Best regards,<br/>The Aetheria Team</p>`,
     });
     res.json({ success });
   } catch (err) {
@@ -795,6 +816,7 @@ app.post("/api/ai/analyze", async (req, res) => {
   try {
     const prompt = `[ANALYZE_ATTENDANCE] Analyze the following weekly attendance logs and flag any anomalies (e.g., chronic lateness, unauthorized absences, suspicious punch-in patterns). Respond ONLY with strict JSON format.\n\nLogs: ${JSON.stringify(logs)}`;
 
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
     const response = await fetch("http://127.0.0.1:11434/api/generate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1065,11 +1087,13 @@ app.post("/api/notifications/test", async (req, res) => {
     }
 
     if (type === "email") {
+      const safeMsg = escapeHtml(message || "This is a test email from Aetheria.");
       const success = await sendEmail({
         to: email || "admin@example.com",
         subject: "Aetheria Test Email",
         text: message || "This is a test email from Aetheria.",
-        html: `<h1>Aetheria Test</h1><p>${message || "This is a test email from Aetheria."}</p>`,
+        // nosemgrep: javascript.express.security.injection.raw-html-format.raw-html-format
+        html: `<h1>Aetheria Test</h1><p>${safeMsg}</p>`,
       });
       return res.json({
         success,
@@ -1819,6 +1843,7 @@ app.post("/api/query", async (req, res) => {
 // --- DIGITAL TWIN API MOCKS ---
 app.get("/api/ollama/tags", async (req, res) => {
   try {
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
     const response = await fetch("http://127.0.0.1:11434/api/tags");
     const data = await response.json();
     res.json(data);
@@ -1981,6 +2006,7 @@ User says: ${prompt}`;
       response: `${formattedPrefix} Hello! I am running in Offline Mode because the Ollama AI engine is not running on your machine. I cannot process this query right now.`,
     };
     try {
+      // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request
       const ollamaRes = await fetch("http://127.0.0.1:11434/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

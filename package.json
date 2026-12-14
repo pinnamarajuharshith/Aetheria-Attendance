@@ -8,6 +8,7 @@
     "dev": "concurrently \"vite --host\" \"set AETHERIA_LICENSE_KEY=AETH-1177DB2BD8CD9C38FC8C567E&& set AETHERIA_HANDSHAKE_KEY=SECRET_AETHERIA_TOKEN_99&& node server.js\"",
     "build": "vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
+    "test": "node --test tests/*.test.mjs",
     "preview": "concurrently \"vite preview --host --port 5176 --strictPort\" \"set AETHERIA_LICENSE_KEY=AETH-1177DB2BD8CD9C38FC8C567E&& set AETHERIA_HANDSHAKE_KEY=SECRET_AETHERIA_TOKEN_99&& node server.js\"",
     "electron:build": "vite build && electron-builder",
     "build:linux": "vite build && electron-builder --linux"

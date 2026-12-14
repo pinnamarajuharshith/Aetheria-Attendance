@@ -1,0 +1,17 @@
+name: Feature Request
+description: Propose a new feature or improvement for Aetheria Attendance
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Feature Summary
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance Criteria & Tests
+    validations:
+      required: true
