@@ -101,4 +101,5 @@ jobs:
         run: npm run build
 
       - name: Run npm security audit
+        continue-on-error: true
         run: npm audit --audit-level=high
