@@ -17,6 +17,7 @@ import { Kafka } from "kafkajs";
 import os from "os";
 import multer from "multer";
 import sqlite3 from "sqlite3";
+import { createClient } from "@libsql/client";
 import nodemailer from "nodemailer";
 import webpush from "web-push";
 import cron from "node-cron";
@@ -69,7 +70,7 @@ loadFaceModels().catch(console.error);
 import pkg from "node-machine-id";
 const { machineIdSync } = pkg;
 
-if (process.env.AETHERIA_HANDSHAKE_KEY !== "SECRET_AETHERIA_TOKEN_99") {
+if (!process.env.VERCEL && process.env.AETHERIA_HANDSHAKE_KEY !== "SECRET_AETHERIA_TOKEN_99") {
   console.error(
     "FATAL ERROR: Unauthorized execution context. The backend must be started through the Aetheria Launcher.",
   );
@@ -116,16 +117,20 @@ app.use((req, res, next) => {
   next();
 });
 
+const uploadsDir = process.env.VERCEL
+  ? path.join(os.tmpdir(), "uploads")
+  : path.join(__dirname, "uploads");
+
 app.use(cors());
 app.use(express.json({ limit: "50mb" }));
-app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/uploads", express.static(uploadsDir));
 
-if (!fsSync.existsSync(path.join(__dirname, "uploads"))) {
-  fsSync.mkdirSync(path.join(__dirname, "uploads"));
+if (!fsSync.existsSync(uploadsDir)) {
+  fsSync.mkdirSync(uploadsDir, { recursive: true });
 }
 
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => cb(null, path.join(__dirname, "uploads")),
+  destination: (req, file, cb) => cb(null, uploadsDir),
   filename: (req, file, cb) => cb(null, `${Date.now()}-${file.originalname}`),
 });
 const upload = multer({ storage });
@@ -145,85 +150,97 @@ const kafka = new Kafka({
 });
 const producer = kafka.producer();
 
-// Initialize SQLite Embedded Database
-const sqlite = sqlite3.verbose();
-const appDataPath =
-  process.env.APPDATA ||
-  (process.platform === "darwin"
-    ? process.env.HOME + "/Library/Preferences"
-    : process.env.HOME + "/.local/share");
-const dbDir = path.join(appDataPath, "Aetheria");
-if (!fsSync.existsSync(dbDir)) {
-  fsSync.mkdirSync(dbDir, { recursive: true });
-}
-const dbPath = path.join(dbDir, "aetheria.db");
-if (!fsSync.existsSync(dbPath)) {
-  console.log("No existing database found. Auto-seeding from template.db...");
-  const templatePath = path.join(
-    process.resourcesPath || __dirname,
-    "template.db",
-  );
-  if (fsSync.existsSync(templatePath)) {
-    fsSync.copyFileSync(templatePath, dbPath);
-    console.log("Auto-seeding complete!");
-  } else {
-    console.error(
-      "CRITICAL: template.db not found. The app will have no tables!",
-    );
-  }
-}
-const db = new sqlite.Database(dbPath);
+// Initialize Database (Turso @libsql/client when TURSO_DATABASE_URL is set, otherwise local SQLite)
+const tursoClient = process.env.TURSO_DATABASE_URL
+  ? createClient({
+      url: process.env.TURSO_DATABASE_URL,
+      authToken: process.env.TURSO_AUTH_TOKEN,
+    })
+  : null;
 
-// Run migration for missing tables
-migrateMissingTables(db);
+let db = null;
+if (!tursoClient) {
+  const sqlite = sqlite3.verbose();
+  const appDataPath =
+    process.env.APPDATA ||
+    (process.platform === "darwin"
+      ? process.env.HOME + "/Library/Preferences"
+      : process.env.HOME + "/.local/share");
+  const dbDir = path.join(appDataPath, "Aetheria");
+  if (!fsSync.existsSync(dbDir)) {
+    fsSync.mkdirSync(dbDir, { recursive: true });
+  }
+  const dbPath = path.join(dbDir, "aetheria.db");
+  if (!fsSync.existsSync(dbPath)) {
+    console.log("No existing database found. Auto-seeding from template.db...");
+    const templatePath = path.join(
+      process.resourcesPath || __dirname,
+      "template.db",
+    );
+    if (fsSync.existsSync(templatePath)) {
+      fsSync.copyFileSync(templatePath, dbPath);
+      console.log("Auto-seeding complete!");
+    } else {
+      console.error(
+        "CRITICAL: template.db not found. The app will have no tables!",
+      );
+    }
+  }
+  db = new sqlite.Database(dbPath);
+  migrateMissingTables(db);
+}
+
+function parseSqliteRows(rows) {
+  return rows
+    ? rows.map((row) => {
+        const parsed = { ...row };
+        for (const key in parsed) {
+          if (
+            typeof parsed[key] === "string" &&
+            (parsed[key].startsWith("{") || parsed[key].startsWith("["))
+          ) {
+            try {
+              parsed[key] = JSON.parse(parsed[key]);
+            } catch (e) {}
+          }
+        }
+        return parsed;
+      })
+    : [];
+}
 
 const pool = {
-  query: (sql, params = []) => {
+  query: async (sql, params = []) => {
+    let sqliteSql = sql
+      .replace(/public\./g, "")
+      .replace(/ ILIKE /g, " LIKE ")
+      .replace(/::jsonb/g, "");
+
+    if (tursoClient) {
+      const orderedArgs = [];
+      const libsqlSql = sqliteSql.replace(/\$(\d+)/g, (_, numStr) => {
+        const val = params[Number(numStr) - 1];
+        orderedArgs.push(
+          val !== null && typeof val === "object" ? JSON.stringify(val) : (val ?? null),
+        );
+        return "?";
+      });
+      const result = await tursoClient.execute({ sql: libsqlSql, args: orderedArgs });
+      const parsedRows = parseSqliteRows(result.rows);
+      return { rows: parsedRows, rowCount: parsedRows.length };
+    }
+
     return new Promise((resolve, reject) => {
-      // 1. Strip 'public.' schema prefixes
-      let sqliteSql = sql.replace(/public\./g, "");
-
-      // 2. Convert ILIKE to LIKE
-      sqliteSql = sqliteSql.replace(/ ILIKE /g, " LIKE ");
-
-      // 2.5 Strip Postgres JSON casts
-      sqliteSql = sqliteSql.replace(/::jsonb/g, "");
-
-      // 3. Convert Postgres $1, $2 to SQLite ?1, ?2
       sqliteSql = sqliteSql.replace(/\$(\d+)/g, "?$1");
-
-      // 4. Map parameters array to SQLite indexed object (e.g. { ?1: val1, ?2: val2 })
       const mappedParams = {};
       params.forEach((val, idx) => {
-        // Automatically JSON stringify objects/arrays to simulate JSONB
         mappedParams["?" + (idx + 1)] =
           val !== null && typeof val === "object" ? JSON.stringify(val) : val;
       });
 
       db.all(sqliteSql, mappedParams, (err, rows) => {
         if (err) return reject(err);
-
-        // Postgres returns numeric aggregates as strings sometimes, SQLite returns numbers, but React handles both fine.
-        // Postgres returns rows inside a 'rows' array and total count in 'rowCount'
-
-        // Auto-parse JSON strings back into objects when reading from SQLite (simulating JSONB)
-        const parsedRows = rows
-          ? rows.map((row) => {
-              const parsed = { ...row };
-              for (let key in parsed) {
-                if (
-                  typeof parsed[key] === "string" &&
-                  (parsed[key].startsWith("{") || parsed[key].startsWith("["))
-                ) {
-                  try {
-                    parsed[key] = JSON.parse(parsed[key]);
-                  } catch (e) {}
-                }
-              }
-              return parsed;
-            })
-          : [];
-
+        const parsedRows = parseSqliteRows(rows);
         resolve({ rows: parsedRows, rowCount: parsedRows.length });
       });
     });
@@ -2348,56 +2365,60 @@ app.get("/api/ceo-twin/finance", async (req, res) => {
     }
   }
 
-  verifyLicenseAndStart();
+  if (!process.env.VERCEL) {
+    verifyLicenseAndStart();
 
-  // Offline Tracker Cron Job (Every 5 minutes)
-  setInterval(
-    async () => {
-      try {
-        const { rows: users } = await pool.query(
-          "SELECT * FROM attendance_sessions WHERE status = 'Present'",
-        );
-        const { rows: locations } = await pool.query(
-          "SELECT * FROM tracker_location_logs",
-        );
+    // Offline Tracker Cron Job (Every 5 minutes)
+    setInterval(
+      async () => {
+        try {
+          const { rows: users } = await pool.query(
+            "SELECT * FROM attendance_sessions WHERE status = 'Present'",
+          );
+          const { rows: locations } = await pool.query(
+            "SELECT * FROM tracker_location_logs",
+          );
 
-        const now = Date.now();
-        for (const u of users) {
-          // Find latest location log for this session
-          const userLogs = locations
-            .filter((l) => l.session_id === u.id)
-            .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
-          if (userLogs.length > 0) {
-            const lastLog = userLogs[0];
-            if (now - new Date(lastLog.timestamp).getTime() > 15 * 60 * 1000) {
-              // Find admins
-              const { rows: admins } = await pool.query(
-                "SELECT email FROM profiles WHERE role IN ('Super Admin', 'Admin', 'Master Admin')",
-              );
-              for (const admin of admins) {
-                // Verify we haven't already sent a notification for this recently
-                const { rows: recentNotifs } = await pool.query(
-                  "SELECT * FROM notifications WHERE user_id = $1 AND title = 'Device Offline' AND message LIKE $2 AND created_at > NOW() - INTERVAL '30 minutes'",
-                  [admin.email, `%${u.email}%`],
+          const now = Date.now();
+          for (const u of users) {
+            // Find latest location log for this session
+            const userLogs = locations
+              .filter((l) => l.session_id === u.id)
+              .sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            if (userLogs.length > 0) {
+              const lastLog = userLogs[0];
+              if (now - new Date(lastLog.timestamp).getTime() > 15 * 60 * 1000) {
+                // Find admins
+                const { rows: admins } = await pool.query(
+                  "SELECT email FROM profiles WHERE role IN ('Super Admin', 'Admin', 'Master Admin')",
                 );
-                if (recentNotifs.length === 0) {
-                  const crypto = require("crypto");
-                  await pool.query(
-                    "INSERT INTO notifications (id, user_id, type, title, message, is_read, created_at) VALUES ($1, $2, 'System', 'Device Offline', $3, false, CURRENT_TIMESTAMP)",
-                    [
-                      crypto.randomUUID(),
-                      admin.email,
-                      `User ${u.email} has gone offline or stopped sharing location for 15+ minutes.`,
-                    ],
+                for (const admin of admins) {
+                  // Verify we haven't already sent a notification for this recently
+                  const { rows: recentNotifs } = await pool.query(
+                    "SELECT * FROM notifications WHERE user_id = $1 AND title = 'Device Offline' AND message LIKE $2 AND created_at > NOW() - INTERVAL '30 minutes'",
+                    [admin.email, `%${u.email}%`],
                   );
+                  if (recentNotifs.length === 0) {
+                    const crypto = require("crypto");
+                    await pool.query(
+                      "INSERT INTO notifications (id, user_id, type, title, message, is_read, created_at) VALUES ($1, $2, 'System', 'Device Offline', $3, false, CURRENT_TIMESTAMP)",
+                      [
+                        crypto.randomUUID(),
+                        admin.email,
+                        `User ${u.email} has gone offline or stopped sharing location for 15+ minutes.`,
+                      ],
+                    );
+                  }
                 }
               }
             }
           }
+        } catch (err) {
+          console.error("Offline tracker error:", err);
         }
-      } catch (err) {
-        console.error("Offline tracker error:", err);
-      }
-    },
-    5 * 60 * 1000,
-  );
+      },
+      5 * 60 * 1000,
+    );
+  }
+
+  export default app;

@@ -21,6 +21,7 @@
     "@emailjs/browser": "^4.4.1",
     "@google/genai": "^1.30.0",
     "@jitsi/react-sdk": "^1.4.4",
+    "@libsql/client": "^0.18.0",
     "@supabase/supabase-js": "^2.108.2",
     "@types/bcryptjs": "^2.4.6",
     "@types/papaparse": "^5.5.2",
