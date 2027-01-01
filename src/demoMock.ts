@@ -710,18 +710,30 @@ async function handleDemoApi(url: string, init?: RequestInit): Promise<Response>
   // --- SaaS / Branding Settings ---
   if (path === '/settings/saas' || path === '/settings/saas_full') {
     const current = (db.system_settings && db.system_settings[0]) || {};
+    const defaults = {
+      company_name: 'Acme Demo Corp',
+      company_logo: '',
+      saas_gateway_url: 'https://demo.example.com',
+      smtp_provider: 'local',
+      smtp_host: '',
+      smtp_port: '',
+      smtp_user: '',
+      smtp_pass: '',
+      report_frequency: 'Monthly',
+      company_holidays: '[]',
+      maintenance_mode: false,
+    };
     if (method === 'POST' || method === 'PUT') {
-      db.system_settings = [{ ...current, ...body, updated_at: new Date().toISOString() }];
+      const merged = { ...defaults, ...current, ...body, updated_at: new Date().toISOString() };
+      db.system_settings = [merged];
       saveDb(db);
-      return jsonRes({ success: true, ...db.system_settings[0] });
+      return jsonRes({ success: true, ...merged, settings: merged });
     }
+    const merged = { ...defaults, ...current, maintenance_mode: Boolean(current.maintenance_mode) };
     return jsonRes({
       success: true,
-      company_name: current.company_name || 'Acme Demo Corp',
-      company_logo: current.company_logo || '',
-      saas_gateway_url: current.saas_gateway_url || 'https://demo.example.com',
-      maintenance_mode: Boolean(current.maintenance_mode),
-      ...current,
+      ...merged,
+      settings: merged,
     });
   }
 
