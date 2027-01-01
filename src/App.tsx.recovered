@@ -1,0 +1,33 @@
+python -c "
+import json
+
+app_tsx_content = None
+
+def find_content(obj):
+    global app_tsx_content
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if isinstance(v, str):
+                if 'import React' in v and 'const App: React.FC' in v:
+                    app_tsx_content = v
+            else:
+                find_content(v)
+    elif isinstance(obj, list):
+        for item in obj:
+            find_content(item)
+
+with open(r'C:\Users\DELL\.gemini\antigravity\brain\152cc049-995f-466e-a88e-472569af2152\.system_generated\logs\transcript_full.jsonl', 'r', encoding='utf-8') as f:
+    for line in f:
+        try:
+            data = json.loads(line)
+            find_content(data)
+        except:
+            continue
+
+if app_tsx_content:
+    with open('src/App.tsx.recovered', 'w', encoding='utf-8') as f:
+        f.write(app_tsx_content)
+    print('Recovered App.tsx.recovered, size:', len(app_tsx_content))
+else:
+    print('Not found')
+"
